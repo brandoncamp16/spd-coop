@@ -3,6 +3,7 @@ package spdcoop.realtime;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction;
 import spdcoop.realtime.logic.AttackGate;
 import spdcoop.realtime.logic.Beat;
+import spdcoop.realtime.logic.Glance;
 import spdcoop.realtime.logic.PressBuffer;
 import spdcoop.realtime.logic.RestRegen;
 import spdcoop.realtime.logic.TurnMeter;
@@ -44,6 +45,8 @@ public interface RtHero {
 	void spdcoop$lastPos(int pos);
 	float spdcoop$refreshAt();
 	void spdcoop$refreshAt(float world);
+	/** When the hero last looked who is in sight, and what there was to see. */
+	Glance spdcoop$glance();
 	/** What the player asked for last. Until it begins, being hit does not cancel it. */
 	void spdcoop$asked(HeroAction action);
 	/** How far along the hero's current turn is, for showing it. */

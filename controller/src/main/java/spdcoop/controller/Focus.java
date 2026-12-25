@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.audio.Sample;
@@ -90,10 +91,16 @@ final class Focus {
 		draw();
 	}
 
+	/** Seconds until a mouse that rests on nothing looks again, in case something has appeared there. */
+	private static final float LOOK = 0.1f;
+	private float look, restX, restY;
+
 	/** The mouse is what is used: the frame goes where that is, or away. False if it is on nothing a controller can go to. */
 	boolean hover() {
 		letGo();
 		PointF mouse = PointerEvent.currentHoverPos();
+		if ((look -= Game.elapsed) > 0 && mouse.x == restX && mouse.y == restY) return false; // most of the time, over the dungeon
+		look = 0;
 		Spot on = null;
 		for (Spot s : Spot.in(root)) if (s.under(mouse)) on = s; // the last one is on top
 		if (on != null) {
@@ -109,6 +116,9 @@ final class Focus {
 			return false;
 		}
 		frame.hide();
+		look = LOOK;
+		restX = mouse.x;
+		restY = mouse.y;
 		return false;
 	}
 
@@ -135,6 +145,7 @@ final class Focus {
 	}
 
 	private void draw() {
+		look = 0;
 		last = current.box();
 		if (current.inView()) frame.show(last, current.camera(), holding);
 		else frame.hide();

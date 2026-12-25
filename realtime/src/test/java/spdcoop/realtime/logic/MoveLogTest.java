@@ -82,4 +82,12 @@ class MoveLogTest {
 		assertNull(Move.of(-1));
 		assertNull(Move.of(99));
 	}
+
+	@Test void aLineKeepsItsNumberWhenOldOnesGo() {
+		MoveLog log = new MoveLog();
+		for (int i = 0; i < 20; i++) log.add(i, Move.MISS, 0, 0, -1, "a", "" + i, i);
+		for (int i = 0; i < log.lines().size(); i++) assertEquals("" + (log.first() + i), log.lines().get(i).text());
+		log.clear();
+		assertEquals(0, log.first());
+	}
 }

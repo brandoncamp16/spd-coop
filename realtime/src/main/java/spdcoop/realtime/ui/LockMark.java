@@ -3,7 +3,6 @@ package spdcoop.realtime.ui;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
@@ -72,7 +71,7 @@ public final class LockMark extends Group {
 		look(c);
 		time += Game.elapsed;
 		int color = clear ? GOLD : GREY;
-		String text = Messages.titleCase(c.name()) + (clear ? "" : "\nNo Clear Shot");
+		String text = Words.title(c.name()) + (clear ? "" : "\nNo Clear Shot");
 		if (!text.equals(told)) name.text(told = text);
 		name.hardlight(color);
 		// Just locked on, the corners close in from further out.

@@ -26,6 +26,7 @@ import spdcoop.realtime.Stairs;
 import spdcoop.realtime.Veins;
 import spdcoop.realtime.logic.AttackGate;
 import spdcoop.realtime.logic.Beat;
+import spdcoop.realtime.logic.Glance;
 import spdcoop.realtime.logic.PressBuffer;
 import spdcoop.realtime.logic.RestRegen;
 import spdcoop.realtime.logic.TurnMeter;
@@ -45,6 +46,7 @@ public abstract class HeroMixin implements RtHero {
 	@Unique private int spdcoop$current = -1;
 	@Unique private int spdcoop$lastPos = -1;
 	@Unique private float spdcoop$refreshAt;
+	@Unique private Glance spdcoop$glance = new Glance();
 	@Unique private float spdcoop$turns;
 	@Unique private boolean spdcoop$waiting;
 	@Unique private int spdcoop$stepFrom = -1;
@@ -96,6 +98,7 @@ public abstract class HeroMixin implements RtHero {
 	@Override public void spdcoop$lastPos(int pos) { spdcoop$lastPos = pos; }
 	@Override public float spdcoop$refreshAt() { return spdcoop$refreshAt; }
 	@Override public void spdcoop$refreshAt(float w) { spdcoop$refreshAt = w; }
+	@Override public Glance spdcoop$glance() { return spdcoop$glance; }
 	@Override public float spdcoop$turns() { return spdcoop$turns; }
 	@Override public void spdcoop$turns(float t) { spdcoop$turns = t; }
 	@Override public boolean spdcoop$swing(HeroAction.Attack action) { return actAttack(action); }
@@ -111,6 +114,7 @@ public abstract class HeroMixin implements RtHero {
 		spdcoop$turn = new TurnMeter();
 		spdcoop$heldUntil = 0;
 		spdcoop$refreshAt = 0;
+		spdcoop$glance = new Glance();
 		spdcoop$current = -1;
 		spdcoop$lastPos = -1; // the first rest check then counts as a move, so no healing is back-dated
 	}

@@ -164,7 +164,8 @@ public final class MenuNav implements Signal.Listener<KeyEvent> {
 		if (depth > 2) return false;
 		ArrayList<Gizmo> members = ((GroupAccess) g).spdcoop$members();
 		if (members == null) return false;
-		for (Gizmo m : new ArrayList<>(members)) {
+		for (int i = 0; i < members.size(); i++) {
+			Gizmo m = members.get(i);
 			if (m instanceof Window) return true;
 			if (m instanceof Group child && hasWindow(child, depth + 1)) return true;
 		}

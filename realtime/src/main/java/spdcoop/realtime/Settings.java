@@ -43,7 +43,7 @@ public final class Settings {
 
 	/** This saved game's difficulty. A game from before the choice existed uses the last one picked. */
 	public static Difficulty difficulty() {
-		return read(DIFFICULTY + "_" + GamesInProgress.curSlot, chosenDifficulty());
+		return read(difficultyKey(), chosenDifficulty());
 	}
 
 	/** Changes the current game, and what the next new game starts with. */
@@ -58,7 +58,17 @@ public final class Settings {
 
 	/** A new game begins in the current slot: it keeps what was picked for it. */
 	public static void newGame() {
-		GameSettings.put(DIFFICULTY + "_" + GamesInProgress.curSlot, chosenDifficulty().name());
+		GameSettings.put(difficultyKey(), chosenDifficulty().name());
+	}
+
+	private record Slot(int number, String key) {}
+	private static Slot slot = new Slot(-1, DIFFICULTY + "_-1");
+
+	/** Where the current game's own difficulty is kept. It is asked for many times each frame, so it is only put together once. */
+	private static String difficultyKey() {
+		Slot s = slot;
+		if (s.number != GamesInProgress.curSlot) slot = s = new Slot(GamesInProgress.curSlot, DIFFICULTY + "_" + GamesInProgress.curSlot);
+		return s.key;
 	}
 
 	private static Difficulty read(String key, Difficulty otherwise) {

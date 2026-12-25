@@ -15,12 +15,14 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.watabou.utils.Callback;
 import java.util.ArrayList;
 import java.util.List;
 import spdcoop.api.AttackMode;
 import spdcoop.api.Balance;
 import spdcoop.realtime.logic.AttackGate;
+import spdcoop.realtime.logic.Glance;
 import spdcoop.realtime.logic.TargetPicker;
 
 /** Hero and enemy attack timing. Rule code only; the screen is updated through the original's own calls. */
@@ -79,7 +81,7 @@ public final class Combat {
 		if (world >= x.spdcoop$refreshAt()) {
 			x.spdcoop$refreshAt(world + REFRESH);
 			Dungeon.observe();
-			h.checkVisibleMobs();
+			if (somethingNew(h, x.spdcoop$glance(), world)) h.checkVisibleMobs();
 			AttackIndicator.updateState();
 			BuffIndicator.refreshHero();
 		}
@@ -143,6 +145,20 @@ public final class Combat {
 		int id = TargetPicker.pick(foes, 1, pick, tapped, current, h.invisible > 0, pressed);
 		for (Mob m : mobs) if (m.id() == id) return m;
 		return null;
+	}
+
+	/**
+	 * Whether it is worth looking who is in sight. For each enemy the game tries all the ways a shot could get there,
+	 * which is slow in a crowd, and while nobody has moved the answer is the same.
+	 */
+	private static boolean somethingNew(Hero h, Glance glance, float world) {
+		glance.begin();
+		glance.add(h.id(), h.pos, h.resting ? 1 : 0);
+		for (Mob m : Dungeon.level.mobs)
+			glance.add(m.id(), m.pos, m.alignment.ordinal() * 2 + (h.fieldOfView != null && m.pos >= 0 && m.pos < h.fieldOfView.length && h.fieldOfView[m.pos] ? 1 : 0));
+		Char last = QuickSlotButton.lastTarget;
+		if (last != null) glance.add(-last.id(), last.pos, last.isAlive() ? 1 : 0);
+		return glance.due(world);
 	}
 
 	/** Remembers which enemies have not noticed the hero, so the chance to surprise them can outlast their next turn. */

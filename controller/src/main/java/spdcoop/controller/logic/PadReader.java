@@ -13,7 +13,9 @@ public final class PadReader {
 	/** Seconds until a held direction repeats in a menu, and between repeats, at the usual speed. */
 	private static final float FIRST = 0.35f, NEXT = 0.11f;
 
-	private final Map<PadAction, Float> values = new EnumMap<>(PadAction.class);
+	private static final PadAction[] ALL = PadAction.values();
+
+	private final float[] values = new float[ALL.length];
 	private final Set<PadAction> down = EnumSet.noneOf(PadAction.class), pressed = EnumSet.noneOf(PadAction.class), released = EnumSet.noneOf(PadAction.class);
 	private final Map<PadAction, Float> wait = new EnumMap<>(PadAction.class);
 	private final Set<PadAction> repeats = EnumSet.noneOf(PadAction.class);
@@ -35,17 +37,19 @@ public final class PadReader {
 	/** {@code inputs}: how far each input is pushed, from 0 to 1. What is missing is at rest. */
 	public void update(Map<String, Float> inputs, PadMap map, float seconds) {
 		if (buttons != null) {
-			Map<String, Float> some = new HashMap<>(inputs);
-			some.keySet().removeIf(i -> i.startsWith("a"));
+			Map<String, Float> some = inputs;
+			if (!inputs.isEmpty()) {
+				some = new HashMap<>(inputs);
+				some.keySet().removeIf(i -> i.startsWith("a"));
+			}
 			buttons.update(some, map, seconds);
 		}
 		pressed.clear();
 		released.clear();
 		repeats.clear();
-		for (PadAction a : PadAction.values()) {
-			float v = 0;
-			for (String i : map.inputs(a)) v = Math.max(v, inputs.getOrDefault(i, 0f));
-			values.put(a, v);
+		for (PadAction a : ALL) {
+			float v = map.pushed(a, inputs);
+			values[a.ordinal()] = v;
 			boolean was = down.contains(a), is = v >= (was ? UP : DOWN);
 			if (is && !was) {
 				down.add(a);
@@ -66,7 +70,7 @@ public final class PadReader {
 		}
 	}
 
-	public float value(PadAction a) { return values.getOrDefault(a, 0f); }
+	public float value(PadAction a) { return values[a.ordinal()]; }
 	public boolean pressed(PadAction a) { return pressed.contains(a); }
 	public boolean released(PadAction a) { return released.contains(a); }
 	public boolean held(PadAction a) { return down.contains(a); }

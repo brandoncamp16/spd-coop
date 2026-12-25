@@ -38,6 +38,8 @@ abstract class CellSelectorMixin {
 	@Shadow private int lastCellMoved;
 
 	@Unique private final KeyTaps spdcoop$taps = new KeyTaps();
+	/** Which way each of the held keys goes, in {@link #spdcoop$watchKeys}. */
+	@Unique private final int[] spdcoop$x = new int[4], spdcoop$y = new int[4];
 	@Unique private final HeldWay spdcoop$way = new HeldWay();
 
 	@ModifyVariable(method = "select(II)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
@@ -63,19 +65,23 @@ abstract class CellSelectorMixin {
 			spdcoop$taps.clear();
 			return;
 		}
-		GameAction[] held = {heldAction1, heldAction2, heldAction3, leftStickAction};
-		int[] x = new int[held.length], y = new int[held.length];
-		for (int i = 0; i < held.length; i++) {
-			Point p = held[i] == null || held[i] == SPDAction.NONE ? new Point() : directionFromAction(held[i]);
-			x[i] = p.x;
-			y[i] = p.y;
-		}
-		boolean pressed = spdcoop$taps.update(x, y);
+		spdcoop$held(0, heldAction1);
+		spdcoop$held(1, heldAction2);
+		spdcoop$held(2, heldAction3);
+		spdcoop$held(3, leftStickAction);
+		boolean pressed = spdcoop$taps.update(spdcoop$x, spdcoop$y);
 		if (NextInput.applies()) {
 			if (pressed && NextInput.busy(Dungeon.hero)) NextInput.click(spdcoop$cell());
 		} else if (RealTime.replica != null && spdcoop$taps.missed()) {
 			Dungeon.hero.handle(spdcoop$cell()); // goes to the host
 		}
+	}
+
+	@Unique
+	private void spdcoop$held(int i, GameAction key) {
+		Point way = key == null || key == SPDAction.NONE ? null : directionFromAction(key);
+		spdcoop$x[i] = way == null ? 0 : way.x;
+		spdcoop$y[i] = way == null ? 0 : way.y;
 	}
 
 	@Unique

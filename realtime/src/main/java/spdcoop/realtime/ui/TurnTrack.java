@@ -97,12 +97,20 @@ public final class TurnTrack extends Component {
 		}
 	}
 
+	/** The other players on this floor. The game makes a new list of everyone for whoever asks, so nobody asks when playing alone. */
+	static List<Hero> friends() {
+		if (RealTime.replica == null) return List.of();
+		List<Hero> out = new ArrayList<>();
+		for (Char c : Actor.chars()) if (c instanceof Hero h && h != Dungeon.hero) out.add(h);
+		return out;
+	}
+
 	/** Only who the player can see, apart from friends: this must not tell of enemies round the corner. */
 	static List<Char> fighters() {
 		float now = RealTime.shownTime();
 		List<Char> out = new ArrayList<>(), foes = new ArrayList<>();
 		out.add(Dungeon.hero);
-		for (Char c : Actor.chars()) if (c instanceof Hero h && h != Dungeon.hero && h.isAlive() && (LOG.fights(h.id(), now) || Dungeon.level.heroFOV[h.pos])) out.add(h);
+		for (Hero h : friends()) if (h.isAlive() && (LOG.fights(h.id(), now) || Dungeon.level.heroFOV[h.pos])) out.add(h);
 		for (Mob m : Dungeon.level.mobs)
 			if (m.isAlive() && m.alignment == Char.Alignment.ENEMY && m.invisible <= 0 && Dungeon.level.heroFOV[m.pos] && LOG.fights(m.id(), now)) foes.add(m);
 		foes.sort(Comparator.comparingInt((Char c) -> Dungeon.level.distance(c.pos, Dungeon.hero.pos)).thenComparingInt(Actor::id));

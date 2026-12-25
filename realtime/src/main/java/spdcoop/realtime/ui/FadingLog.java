@@ -111,8 +111,7 @@ public final class FadingLog {
 				continue;
 			}
 			up += height(s);
-			s.text.setPos(owner.left() + TurnList.LEFT, bottom - up + below + (TurnList.LINE - TurnList.SIZE));
-			PixelScene.align(s.text);
+			Words.place(s.text, owner.left() + TurnList.LEFT, bottom - up + below + (TurnList.LINE - TurnList.SIZE));
 			s.text.alpha(s.alpha);
 		}
 	}

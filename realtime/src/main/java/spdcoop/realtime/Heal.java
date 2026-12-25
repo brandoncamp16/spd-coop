@@ -133,7 +133,9 @@ public final class Heal {
 	}
 
 	private static Item best(Hero h, List<Item> items, int missing) {
-		return items.get(HealChoice.pick(items.stream().mapToInt(i -> heals(h, i)).toArray(), missing));
+		int[] amounts = new int[items.size()];
+		for (int i = 0; i < amounts.length; i++) amounts[i] = heals(h, items.get(i));
+		return items.get(HealChoice.pick(amounts, missing));
 	}
 
 	/** How much health using this gives back, 0 if none or if the player cannot know. */

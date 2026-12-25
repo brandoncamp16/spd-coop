@@ -4,9 +4,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.watabou.input.ControllerHandler;
+import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
 import com.watabou.noosa.BitmapText;
 import java.util.List;
+import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,6 +22,9 @@ abstract class QuickSlotButtonMixin extends Button {
 	@Unique private static final int GOLD = 0xFFDD66;
 
 	@Unique private BitmapText spdcoop$key;
+	/** What the name was made from. */
+	@Unique private Map<Integer, GameAction> spdcoop$keys;
+	@Unique private GameAction spdcoop$action;
 	@Unique private int spdcoop$left;
 	@Unique private int spdcoop$bottom;
 
@@ -51,7 +56,12 @@ abstract class QuickSlotButtonMixin extends Button {
 	/** The player can change the key at any time. With a controller in hand it is of no use. */
 	@Inject(method = "update", at = @At("TAIL"))
 	private void spdcoop$name(CallbackInfo ci) {
-		List<Integer> keys = keyAction() == null || ControllerHandler.controllerActive ? List.of() : KeyBindings.getKeyboardKeysForAction(keyAction());
+		GameAction action = ControllerHandler.controllerActive ? null : keyAction();
+		Map<Integer, GameAction> all = KeyBindingsAccess.spdcoop$keys();
+		if (all == spdcoop$keys && action == spdcoop$action) return; // going through all the keys is slow
+		spdcoop$keys = all;
+		spdcoop$action = action;
+		List<Integer> keys = action == null ? List.of() : KeyBindings.getKeyboardKeysForAction(action);
 		String name = keys.isEmpty() ? "" : KeyLabel.of(KeyBindings.getKeyName(keys.get(0)));
 		if (name.equals(spdcoop$key.text())) return;
 		spdcoop$key.text(name);

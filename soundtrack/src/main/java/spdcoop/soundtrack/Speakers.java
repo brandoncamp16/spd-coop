@@ -13,9 +13,12 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /** Plays the recordings, several at once. The game's own player can only do one. */
 final class Speakers implements Deck {
+	private static final String WATER = "water_dripping.wav";
+
 	private static final class Voice {
 		final Music music;
 		final boolean loop;
@@ -36,9 +39,13 @@ final class Speakers implements Deck {
 	private final Set<Clip> broken = EnumSet.noneOf(Clip.class);
 	/** Short sounds by file name; null for one that could not be loaded. */
 	private final Map<String, Sound> effects = new HashMap<>();
+	private final Unpacker unpacker = new Unpacker();
 	/** Drips do not overlap, so there is one at most. */
 	private Music drip;
-	private byte[] water;
+	/** The next one, while its piece is cut out of the long recording. That goes on beside the game. */
+	private CompletableFuture<byte[]> cutting;
+	/** The whole recording, once it was needed. */
+	private volatile byte[] water;
 	private boolean dry;
 	private float music, ambience, sounds;
 	private boolean paused;
@@ -90,16 +97,23 @@ final class Speakers implements Deck {
 	@Override
 	public void drip(float from) {
 		if (dry) return;
+		cutting = CompletableFuture.supplyAsync(() -> {
+			if (water == null) water = new Recording(WATER).readBytes();
+			return Wave.cut(water, from, Drips.SECONDS, 0.4f, Loudness.WATER);
+		});
+	}
+
+	private void startDrip() {
 		try {
-			if (water == null) water = new Recording("water_dripping.wav").readBytes();
 			endDrip();
-			drip = Gdx.audio.newMusic(new Recording("water_dripping.wav", Wave.cut(water, from, Drips.SECONDS, 0.4f, Loudness.WATER)));
+			drip = Gdx.audio.newMusic(new Recording(WATER, cutting.join()));
 			drip.setVolume(ambience * Loudness.USUAL);
-			if (!paused) drip.play();
+			drip.play();
 		} catch (RuntimeException e) {
 			dry = true;
 			Game.reportException(e);
 		}
+		cutting = null;
 	}
 
 	private void endDrip() {
@@ -137,14 +151,33 @@ final class Speakers implements Deck {
 		// Too many sounds at once can leave none of the sound card's voices for one that starts.
 		if (!paused) for (Voice v : voices.values()) if (v.loop && !v.held && !v.music.isPlaying()) v.music.play();
 		if (!paused && drip != null && !drip.isPlaying()) endDrip();
+		if (!paused && cutting != null && cutting.isDone()) startDrip();
+	}
+
+	/** What the player has switched on, and can hear any moment. One sound a frame goes to the sound card once it is unpacked. */
+	void prepare(boolean effects, boolean drips) {
+		if (effects) unpacker.need(Unpacker.SOUNDS);
+		if (drips) unpacker.need(Unpacker.DRIPS);
+		String next = unpacker.any();
+		if (next == null) return;
+		try {
+			load(next);
+		} catch (RuntimeException e) {
+			Game.reportException(e);
+		}
+		unpacker.take(next); // it had to be unpacked in a hurry before
+	}
+
+	private void load(String file) {
+		if (effects.containsKey(file)) return;
+		effects.put(file, null);
+		byte[] wav = unpacker.take(file);
+		effects.put(file, Gdx.audio.newSound(wav == null ? new Recording(file) : new Recording(file.replace(".ogg", ".wav"), wav)));
 	}
 
 	void effect(String file, float volume) {
 		try {
-			if (!effects.containsKey(file)) {
-				effects.put(file, null);
-				effects.put(file, Gdx.audio.newSound(new Recording(file)));
-			}
+			load(file);
 			Sound s = effects.get(file);
 			if (s == null) return;
 			s.stop(); // they ring for seconds, and quick repeats would pile up
@@ -156,8 +189,9 @@ final class Speakers implements Deck {
 
 	/** Whatever drips, stops. */
 	void quiet() {
+		cutting = null;
 		endDrip();
-		Sound cave = effects.get("cave_dripping.ogg");
+		Sound cave = effects.get(Unpacker.CAVE);
 		if (cave != null) cave.stop();
 	}
 

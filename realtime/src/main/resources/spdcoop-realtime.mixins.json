@@ -49,6 +49,7 @@
     "MenuPaneMixin",
     "AttackIndicatorMixin",
     "KeyBindingsMixin",
+    "KeyBindingsAccess",
     "MagicMissileMixin",
     "MissileSpriteMixin",
     "CellSelectorMixin",

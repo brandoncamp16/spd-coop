@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import spdcoop.net.Deltas;
 import spdcoop.net.Messages.Delta;
 import spdcoop.realtime.Acts;
@@ -184,7 +185,8 @@ final class Broadcaster {
 	/** Fallen heroes stay listed: their player is still here and still has to see the floor. */
 	private static List<Char> creatures(Room room) {
 		List<Char> all = new ArrayList<>(room.heroes());
-		for (Mob m : room.level().mobs) if (Actor.chars().contains(m)) all.add(m);
+		Set<Char> there = Actor.chars(); // a new copy each time
+		for (Mob m : room.level().mobs) if (there.contains(m)) all.add(m);
 		return all;
 	}
 }

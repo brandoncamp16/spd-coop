@@ -15,6 +15,7 @@ import spdcoop.api.HeroControl;
 import spdcoop.api.HeroControls;
 import spdcoop.api.LockOn;
 import spdcoop.api.TargetStep;
+import spdcoop.realtime.mixin.ActorStatics;
 import spdcoop.realtime.mixin.SelectorAccess;
 
 /** The enemy that whatever is being aimed would go for. */
@@ -31,7 +32,7 @@ public final class Lock {
 	public static boolean inSight(Char c) { return seen(c) && c.alignment == Char.Alignment.ENEMY; }
 
 	private static boolean seen(Char c) {
-		return c != null && c.isAlive() && c.invisible <= 0 && c.alignment != Char.Alignment.ALLY && Actor.chars().contains(c) && Dungeon.level.heroFOV[c.pos];
+		return c != null && c.isAlive() && c.invisible <= 0 && c.alignment != Char.Alignment.ALLY && ActorStatics.spdcoop$rtChars().contains(c) && Dungeon.level.heroFOV[c.pos];
 	}
 
 	/** Whether any enemy is in sight. */

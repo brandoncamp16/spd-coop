@@ -21,10 +21,13 @@ public final class MoveLog {
 	private final List<Line> lines = new ArrayList<>();
 	/** The line in the middle, counted from the oldest there is. In between two while it slides. */
 	private float middle = -1;
+	/** How many of the oldest are not kept any more. */
+	private int gone;
 
 	public void clear() {
 		lines.clear();
 		middle = -1;
+		gone = 0;
 	}
 
 	/** Someone did something. {@code whose} and {@code text} are how it is written, without a damage or how often. */
@@ -43,6 +46,7 @@ public final class MoveLog {
 		lines.add(new Line(who, what, target, damage, icon, 1, whose, text, at));
 		if (lines.size() > KEEP) {
 			lines.remove(0);
+			gone++;
 			middle = Math.max(0, middle - 1);
 		}
 		if (lines.size() == 1) middle = 0; // the first one has nothing to slide away from
@@ -60,4 +64,6 @@ public final class MoveLog {
 
 	public float middle() { return middle; }
 	public List<Line> lines() { return lines; }
+	/** The number the first of the lines has among all there ever were. Each line keeps its own. */
+	public int first() { return gone; }
 }

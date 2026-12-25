@@ -1208,6 +1208,27 @@ Not checked: real controllers, vibration, sound by ear, slower computers with fo
 - Checks: `RulesTest`, the headless parts `scaling` and `public`, more in `end` and `alone`; in hidden windows the rules, a run won and its badges, and
   the chat with a pretended controller. Not by hand: a public dungeon over a longer time, and whether the pace of enemies is right for a party.
 
+### What the mods cost (branch `performance`), 2026-12-25
+
+Measured in the same short run (title, standing, walking, ten rats, the bag) with the plain game, each mod alone and all of them. A frame at 60 a second has
+16.7 ms. No mod came near that all the time, but two made single frames long.
+
+| | plain game | all mods before | all mods now |
+|---|---|---|---|
+| the window's own work per frame, walking | 0.02 ms | 0.18 ms | 0.13 ms |
+| whole frame, walking (median) | 0.5 ms | 0.75 ms | 0.70 ms |
+| garbage per frame: standing / walking / bag | 1 / 2 / 2 KB | 22 / 48 / 38 KB | 7 / 12 / 7 KB |
+| longest frame, walking | 0.9 ms | 12.6 ms | 3.5 ms |
+| longest frame after the title, enhanced audio on | | 24 ms | 7 ms |
+
+- Real time: the plain game has its rules on a second thread, here they run with the picture, so part of the difference is the rules themselves. `WarmUp` loads
+  the classes of the first blow beforehand. `Glance`: who is in sight is looked up when somebody has moved, else once a turn and not five times. Key names,
+  names in the list of moves and the places of texts are only worked out again when they change.
+- Controller: nothing is copied any more to read the buttons. A mouse that rests on nothing looks ten times a second for something under it.
+- Enhanced audio: `Unpacker` gets the short sounds ready beside the game, and the drips are cut there too. **A new short sound has to be named in it**; a test says so.
+- Base, drop amount, quickslots, shopkeeper, server, client and splitscreen cost next to nothing. A server with players takes a few percent of one core.
+- Not measured: a slow computer, and several players' windows at once.
+
 ### To try with a real controller
 
 Items 5 and 9 are for the Modern preset. With Classic, R3 switches Auto / Manual at once and Menu only pauses.

@@ -41,6 +41,7 @@ import spdcoop.realtime.RealTime;
 import spdcoop.realtime.Settings;
 import spdcoop.realtime.TargetView;
 import spdcoop.realtime.TurnsLeft;
+import spdcoop.realtime.WarmUp;
 import spdcoop.realtime.ui.AttackModeButton;
 import spdcoop.realtime.ui.CombatBorder;
 import spdcoop.realtime.ui.HealBox;
@@ -135,6 +136,7 @@ public abstract class GameSceneMixin extends PixelScene {
 		boolean on = Settings.realTime() || RealTime.replica != null;
 		if (on && actorThread != null && actorThread.isAlive()) GameScene.endActorThread();
 		RealTime.start(on);
+		if (on) WarmUp.begin();
 
 		spdcoop$modeButton = new AttackModeButton();
 		spdcoop$modeButton.camera = uiCamera;

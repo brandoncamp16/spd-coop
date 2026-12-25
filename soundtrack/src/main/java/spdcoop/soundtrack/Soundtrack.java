@@ -125,6 +125,7 @@ public final class Soundtrack {
 		soundVolume = volumeOfSounds;
 		ambienceVolume = ambience ? Ambience.volume() : 0;
 		SPEAKERS.follow(music && better ? volume : 0, ambienceVolume, volumeOfSounds, paused);
+		SPEAKERS.prepare(sfx, ambience);
 		if (paused) return;
 		float dt = Math.min(0.2f, Gdx.graphics.getDeltaTime());
 		// It has the quiet of the dungeon under the music. Whichever of the two is off is played at no volume.

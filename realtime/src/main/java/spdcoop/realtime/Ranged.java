@@ -34,6 +34,9 @@ public final class Ranged {
 	/** Longest time between two presses that belong together, and how long an item may take until it asks where to, in seconds. */
 	private static final float SPAM = 1, AIM_WAITS = 2;
 
+	/** Bombs and potions are only taken when the player has chosen them. */
+	private static final int NEVER = 4;
+
 	/** The item in hand, or on its way there. */
 	private static Item using;
 	private static boolean waiting, aims;
@@ -105,16 +108,23 @@ public final class Ranged {
 	 * and never something that is better saved. Null if there is nothing.
 	 */
 	public static Item next(Hero h) {
-		List<Item> items = known(h);
 		String name = Settings.ranged();
-		for (Item i : items) {
-			if (!i.getClass().getName().equals(name)) continue;
-			had = name;
-			return i;
-		}
 		boolean ranOut = !name.isEmpty() && name.equals(had);
-		for (int kind : ranOut ? new int[] {1, 0} : new int[] {0, 1, 2, 3}) for (Item i : items) if (kind(h, i) == kind) return i;
-		return null;
+		Item other = null;
+		int least = Integer.MAX_VALUE;
+		for (Item i : h.belongings) { // the box on the screen asks every frame, so without making lists
+			int kind = kind(h, i);
+			if (kind < 0) continue;
+			if (i.getClass().getName().equals(name)) {
+				had = name;
+				return i;
+			}
+			int rank = !ranOut ? kind : kind == 1 ? 0 : kind == 0 ? 1 : NEVER; // thrown weapons before the bow
+			if (rank >= NEVER || rank >= least) continue;
+			other = i;
+			least = rank;
+		}
+		return other;
 	}
 
 	public static void choose(Item item) { Settings.ranged(item.getClass().getName()); }

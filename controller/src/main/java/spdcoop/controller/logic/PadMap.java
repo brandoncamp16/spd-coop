@@ -26,6 +26,17 @@ public final class PadMap {
 
 	public List<String> inputs(PadAction a) { return List.copyOf(inputs.get(a)); }
 
+	/** How far the furthest of its inputs is pushed. */
+	float pushed(PadAction a, Map<String, Float> now) {
+		float most = 0;
+		List<String> in = inputs.get(a);
+		for (int i = 0; i < in.size(); i++) {
+			Float v = now.get(in.get(i));
+			if (v != null) most = Math.max(most, v);
+		}
+		return most;
+	}
+
 	/** The input at this place, or "" when it is empty. */
 	public String input(PadAction a, int place) {
 		List<String> in = inputs.get(a);

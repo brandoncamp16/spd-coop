@@ -17,8 +17,12 @@ public final class KeyTaps {
 			sumY += dy[i];
 			if (!was(dx[i], dy[i])) fresh = i;
 		}
-		wereX = dx.clone();
-		wereY = dy.clone();
+		if (wereX.length != dx.length) {
+			wereX = new int[dx.length];
+			wereY = new int[dx.length];
+		}
+		System.arraycopy(dx, 0, wereX, 0, dx.length);
+		System.arraycopy(dy, 0, wereY, 0, dy.length);
 		released = waiting && !any;
 		if (fresh < 0) return false;
 		// Two keys together mean the way between them; two opposite ones, the newer.

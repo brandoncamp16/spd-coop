@@ -137,7 +137,10 @@ public final class SdlPads {
 		else sdl.SDL_RumbleJoystick(current.handle, s, s, milliseconds);
 	}
 
-	private static boolean used(Map<String, Float> m) { return m.values().stream().anyMatch(v -> v >= USED); }
+	private static boolean used(Map<String, Float> m) {
+		for (float v : m.values()) if (v >= USED) return true;
+		return false;
+	}
 
 	private void find() {
 		IntByReference count = new IntByReference();

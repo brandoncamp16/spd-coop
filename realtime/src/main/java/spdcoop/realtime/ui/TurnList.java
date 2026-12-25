@@ -54,6 +54,8 @@ public final class TurnList extends Component {
 	/** The mark before what happens now: a triangle of three columns. */
 	private final ColorBlock[] pointer = new ColorBlock[3];
 	private float strength;
+	/** The other players, in the order of their colours. */
+	private static List<Integer> friends = List.of();
 
 	/** One line: whose, what, and what came of it. Its texts are only made again when they change. */
 	private final class Row {
@@ -99,8 +101,7 @@ public final class TurnList extends Component {
 		private float put(RenderedTextBlock t, float left, float top, float alpha) {
 			t.visible = !t.text().isEmpty();
 			if (!t.visible) return left;
-			t.setPos(left, top);
-			PixelScene.align(t);
+			Words.place(t, left, top);
 			t.alpha(alpha);
 			return t.right() + 2;
 		}
@@ -142,19 +143,15 @@ public final class TurnList extends Component {
 	/** A player's name with a capital, or a creature's with all of them. */
 	private static String name(Char c) {
 		String is = names.apply(c);
-		return is == null ? Messages.titleCase(c.name()) : Messages.capitalize(is);
+		return is == null ? Words.title(c.name()) : Messages.capitalize(is);
 	}
 
 	private static String subject(Char c) { return c == Dungeon.hero ? "You" : name(c); }
 
 	private static int color(int id) {
 		if (Dungeon.hero != null && id == Dungeon.hero.id()) return YOU;
-		int n = 0;
-		for (Char c : Actor.chars()) {
-			if (!(c instanceof Hero) || c == Dungeon.hero) continue;
-			if (c.id() == id) return FRIENDS[n % FRIENDS.length];
-			n++;
-		}
+		int n = friends.indexOf(id);
+		if (n >= 0) return FRIENDS[n % FRIENDS.length];
 		return Actor.findById(id) instanceof Char c && c.alignment == Char.Alignment.ALLY ? FRIENDS[1] : FOE;
 	}
 
@@ -174,14 +171,15 @@ public final class TurnList extends Component {
 	}
 
 	private void arrange() {
+		friends = TurnTrack.friends().stream().map(Actor::id).toList();
 		float top = Math.max(y, below.get());
 		List<MoveLog.Line> lines = LOG.lines();
 		List<Integer> next = lines.isEmpty() && !RealTime.showsFight() ? List.of() : coming(lines);
 		float middle = lines.isEmpty() ? 0 : LOG.middle();
-		int first = (int) Math.floor(middle) - PAST, row = 0;
+		int first = (int) Math.floor(middle) - PAST;
 		// With nothing done yet the first to act takes the place of the current move, unmarked.
 		for (int i = first; i < first + rows.size(); i++) {
-			Row r = rows.get(row++);
+			Row r = rows.get(Math.floorMod(LOG.first() + i, rows.size())); // a move stays in its row as it slides up, so its texts stay too
 			float away = i - middle;
 			float alpha = strength * alpha(away);
 			MoveLog.Line l = i >= 0 && i < lines.size() ? lines.get(i) : null;
