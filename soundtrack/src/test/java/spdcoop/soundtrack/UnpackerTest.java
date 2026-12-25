@@ -14,7 +14,7 @@ class UnpackerTest {
 	@Test void everyShortSoundIsGotReady() throws Exception {
 		Set<String> there = new TreeSet<>();
 		for (File f : new File(getClass().getResource("/spdcoop/soundtrack/scroll.ogg").toURI()).getParentFile().listFiles()) there.add(f.getName());
-		for (Clip c : Clip.values()) for (int take = 0; take <= c.corrupted; take++) assertTrue(there.remove(c.file(take)), c.file(take));
+		for (Clip c : Clip.values()) for (int take = c.neverClean() ? 1 : 0; take <= c.corrupted; take++) assertTrue(there.remove(c.file(take)), c.file(take));
 		assertTrue(there.remove("water_dripping.wav")); // cut anew each time
 		Set<String> named = new TreeSet<>(Unpacker.SOUNDS);
 		named.addAll(Unpacker.DRIPS);
