@@ -76,13 +76,14 @@ public final class Lobby {
 		if (s == null) throw new IllegalArgumentException("session");
 		if (cls == null) throw new IllegalArgumentException("hero class");
 		Slot slot = null;
-		for (Slot each : slots) {
+		// Whoever comes to a public dungeon, or starts over in it, begins at the top like everybody before them.
+		if (!Rules.now().open()) for (Slot each : slots) {
 			if (each.size() > 0 && (slot == null || each.room.depth() < slot.room.depth())) slot = each;
 		}
 		// With nobody else playing, a new hero starts at the top of the run.
 		if (slot == null) slot = at(START_DEPTH, 0);
 		if (slot == null) {
-			Room room = server.open(START_DEPTH, 0, Room.hero(cls), Math.max(coming, living() + 1), sink);
+			Room room = open(START_DEPTH, 0, Room.hero(cls));
 			slot = new Slot(room);
 			slot.heroes.add(room.hero());
 			slots.add(slot);
@@ -112,7 +113,7 @@ public final class Lobby {
 		Slot to = at(trip.depth(), trip.branch());
 		if (to == null) {
 			// The hero on the way is on no floor just now.
-			to = new Slot(server.open(trip.depth(), trip.branch(), h, Math.max(coming, living() + 1), sink));
+			to = new Slot(open(trip.depth(), trip.branch(), h));
 			slots.add(to);
 		}
 		to.room.arrive(h, trip);
@@ -121,7 +122,20 @@ public final class Lobby {
 		return to;
 	}
 
-	/** How many heroes of the run are alive and at the keyboard, on any floor. */
+	/** Makes a floor for a hero who is on none, and counts them for it. */
+	private Room open(int depth, int branch, Hero h) {
+		int before = coming;
+		coming = Math.max(coming, living() + 1);
+		try {
+			return server.open(depth, branch, h, coming, sink);
+		} finally {
+			coming = before;
+		}
+	}
+
+	/** How many heroes of the run are up and at the keyboard, on any floor, or on their way to one. */
+	int playing() { return Math.max(coming, living()); }
+
 	private int living() {
 		int n = 0;
 		for (Slot each : slots) for (Hero h : each.heroes) if (h.isAlive() && !((RtHero) h).spdcoop$afk()) n++;

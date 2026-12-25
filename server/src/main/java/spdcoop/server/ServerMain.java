@@ -53,6 +53,7 @@ public final class ServerMain {
 		boolean open = !practice && Boolean.getBoolean("spdcoop.open");
 		StageLevel.only = practice;
 		Stage.boot();
+		if (!practice) Rules.use(Rules.parse(System.getProperty(Rules.PROPERTY)));
 		if ("EASY".equals(System.getProperty("spdcoop.difficulty"))) Settings.chooseDifficulty(Difficulty.EASY);
 		try {
 			GameServer server = new GameServer(port, open ? null : InetAddress.getLoopbackAddress(),

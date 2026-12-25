@@ -85,16 +85,23 @@ public final class PartyLoot {
 		}
 	}
 
-	private static void lay(Level level, Supplier<Item> kind, int count) {
+	/** Lays so many things about in ordinary rooms, while there is room. */
+	static void lay(Level level, Supplier<Item> kind, int count) {
 		for (int i = 0; i < count; i++) {
-			int cell = ((DropCellAccess) level).spdcoop$dropCell();
-			if (cell < 0) return; // no room left
-			// The game tramples the grass under what it lays down, so that it can be seen.
-			if (level.map[cell] == Terrain.HIGH_GRASS || level.map[cell] == Terrain.FURROWED_GRASS) {
-				level.map[cell] = Terrain.GRASS;
-				level.losBlocking[cell] = false;
-			}
+			int cell = room(level);
+			if (cell < 0) return;
 			level.drop(kind.get(), cell);
 		}
+	}
+
+	/** A free cell in an ordinary room to lay something on, or -1. */
+	static int room(Level level) {
+		int cell = ((DropCellAccess) level).spdcoop$dropCell();
+		// The game tramples the grass under what it lays down, so that it can be seen.
+		if (cell >= 0 && (level.map[cell] == Terrain.HIGH_GRASS || level.map[cell] == Terrain.FURROWED_GRASS)) {
+			level.map[cell] = Terrain.GRASS;
+			level.losBlocking[cell] = false;
+		}
+		return cell;
 	}
 }

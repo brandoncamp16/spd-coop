@@ -73,7 +73,7 @@ public final class Dedicated {
 		String classPath = Stream.of(System.getProperty("java.class.path").split(File.pathSeparator)).map(p -> Path.of(p).toAbsolutePath().toString()).collect(Collectors.joining(File.pathSeparator));
 		String beside = config.rooms().stream().filter(o -> o != r).map(o -> "" + o.port()).collect(Collectors.joining(","));
 		ProcessBuilder b = new ProcessBuilder(java, "-Xmx512m", "-Dspdcoop.port=" + r.port(), "-Dspdcoop.open=" + config.open(), "-Dspdcoop.console=true",
-				"-Dspdcoop.players=" + r.players(), "-Dspdcoop.difficulty=" + (r.easy() ? "EASY" : "NORMAL"), "-Dspdcoop.beside=" + beside,
+				"-Dspdcoop.players=" + r.players(), "-Dspdcoop.difficulty=" + (r.easy() ? "EASY" : "NORMAL"), "-Dspdcoop.beside=" + beside, "-Dspdcoop.rules=" + r.rules(),
 				"-Dspdcoop.saves=saves/game-" + number, "-Dspdcoop.save=saves/game-" + number + "/multiplayer.dat",
 				"-cp", classPath, "spdcoop.loader.Main", "--game", game, "--headless", "spdcoop.server.ServerMain");
 		b.environment().put("SPDCOOP_PASSWORD", r.password());

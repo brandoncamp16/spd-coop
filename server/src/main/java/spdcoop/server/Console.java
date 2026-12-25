@@ -10,7 +10,7 @@ import java.util.function.Consumer;
  * slash in front. All of it on the host's thread.
  */
 final class Console {
-	private static final String ANY = "list, say TEXT, kick NAME, save",
+	private static final String ANY = "list, rules, say TEXT, kick NAME, save",
 			OWN = ", ban NAME, unban NAME, op NAME, deop NAME, ops, release NAME (their hero then goes to whoever next joins under that name)";
 	private final GameServer server;
 	/** Both null for a game that a player hosts: it has no lists of its own. */
@@ -51,6 +51,7 @@ final class Console {
 				case "" -> { }
 				// Where people play from is only for whoever runs the server.
 				case "list" -> server.people(by == null).forEach(out);
+				case "rules" -> out.accept(Rules.now().words().isEmpty() ? "This game has the usual rules." : "In this game: " + String.join("; ", Rules.now().words()) + ".");
 				case "say" -> { if (!rest.isEmpty()) server.announce(rest); }
 				case "kick" -> out.accept(server.kick(rest, GameServer.KICKED) == null ? nobody(rest) : rest + " was removed. They can join again.");
 				case "ban" -> ban(rest, out);

@@ -46,6 +46,8 @@ abstract class GameSceneMixin {
 		Stage.checked(pos, source);
 		return null;
 	}
+	/** @author spd-coop @reason the banner is for a window */
+	@Overwrite public static void bossSlain() { if (Stage.slain != null) Stage.slain.run(); }
 	/** @author spd-coop @reason no window */
 	@Overwrite public static Emitter emitter() { return Stage.emitter(); }
 	/** @author spd-coop @reason no window */

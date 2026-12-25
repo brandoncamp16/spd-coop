@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 import spdcoop.api.Difficulty;
 import spdcoop.realtime.Settings;
 import spdcoop.server.GameServer;
+import spdcoop.server.Rules;
 import spdcoop.server.RunSave;
 import spdcoop.server.ServerMain;
 import spdcoop.server.practice.Director;
@@ -57,7 +58,7 @@ final class HostProcess {
 	}
 
 	private static int start(int port, String password, boolean open, String room, boolean fresh, Path save, Path solo, String name) throws IOException {
-		List<String> settings = new ArrayList<>(List.of("-Dspdcoop.port=" + port, "-Dspdcoop.open=" + open, "-Dspdcoop.new=" + fresh, "-Dspdcoop.save=" + save, "-Dspdcoop.difficulty=" + Settings.chosenDifficulty().name()));
+		List<String> settings = new ArrayList<>(List.of("-Dspdcoop.port=" + port, "-Dspdcoop.open=" + open, "-Dspdcoop.new=" + fresh, "-Dspdcoop.save=" + save, "-Dspdcoop.difficulty=" + Settings.chosenDifficulty().name(), "-D" + Rules.PROPERTY + "=" + WndRules.chosen(solo != null)));
 		if (solo != null) settings.add("-Dspdcoop.solo=" + solo);
 		return launch("server.log", null, () -> solo != null ? Dungeon.seed : fresh ? 0 : RunSave.seed(save), solo != null,
 				Map.of(ServerMain.NAME, name, ServerMain.PASSWORD, password, ServerMain.ROOM, room, ServerMain.HOST, GameServer.fingerprint(Identity.token())), settings);

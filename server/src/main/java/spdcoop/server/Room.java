@@ -53,6 +53,8 @@ public final class Room {
 	private static final class Purse {
 		final QuickSlot slots = new QuickSlot();
 		int gold, energy;
+		/** The quests whose reward this hero has had. */
+		final java.util.Set<String> rewarded = new java.util.TreeSet<>();
 	}
 
 	private static final Map<Hero, Purse> PURSES = new WeakHashMap<>();
@@ -70,6 +72,9 @@ public final class Room {
 	private final FloorNews news = new FloorNews();
 	/** How many living heroes this floor's potions and scrolls were counted for; 0 when read from a save. */
 	private int stockedFor;
+	private final Refill refill;
+	/** The boss of this floor has fallen. */
+	private boolean slain;
 
 	/**
 	 * Builds a floor and puts {@code hero} on its entrance, with a stand-in for everything on it.
@@ -127,6 +132,7 @@ public final class Room {
 		this.sink = sink;
 		heroes = new ArrayList<>();
 		if (hero != null) heroes.add(hero);
+		refill = new Refill(level);
 		clock = RealTime.Clock.room(() -> heroes, this::turnOf);
 		// Claimed last, so that it captures the actors Actor.init() has just registered.
 		globals = new Globals(depth, branch, level, hero);
@@ -217,7 +223,7 @@ public final class Room {
 			Hero friend = null;
 			for (Hero x : heroes) if (x != h && x.isAlive()) friend = x;
 			// A boss closes the way in behind the first hero. Whoever comes later joins them inside.
-			int at = level.locked && friend != null ? friend.pos : trip.arrival(level);
+			int at = level.locked && friend != null ? friend.pos : guarded(trip) ? level.entrance() : trip.arrival(level);
 			h.pos = -1;
 			h.pos = freeCell(at);
 			AscensionChallenge ascent = h.buff(AscensionChallenge.class);
@@ -234,6 +240,13 @@ public final class Room {
 			settle(h);
 		});
 	}
+
+	/** In a public dungeon the boss may be back, and whoever comes up from below would stand behind the door that he holds shut. */
+	private boolean guarded(Trip trip) {
+		return Rules.now().open() && Dungeon.bossLevel() && !slain && (trip.stairs() == LevelTransition.Type.REGULAR_EXIT || trip.stairs() == null && trip.cell() == -2);
+	}
+
+	boolean slain() { return slain; }
 
 	/** Starts the current hero off where they stand now. */
 	private void settle(Hero h) {
@@ -342,7 +355,7 @@ public final class Room {
 
 	// ---- saving ----
 
-	private static final String FLOOR = "floor", GOLD = "gold", ENERGY = "energy";
+	private static final String FLOOR = "floor", GOLD = "gold", ENERGY = "energy", REWARDED = "rewarded", SLAIN = "slain";
 	/** The save of a floor nobody is on. It stays right until somebody comes. */
 	private byte[] kept;
 
@@ -352,6 +365,8 @@ public final class Room {
 		withGlobals(() -> {
 			Bundle b = new Bundle();
 			b.put(FLOOR, level);
+			b.put(SLAIN, slain);
+			refill.store(b);
 			out[0] = Saves.bytes(b);
 		});
 		if (heroes.isEmpty()) kept = out[0];
@@ -395,7 +410,8 @@ public final class Room {
 		Dungeon.level = null;
 		Dungeon.hero = null;
 		Globals.fresh();
-		if (!(Saves.read(data).get(FLOOR) instanceof Level level)) throw new IOException("The saved game lacks a floor");
+		Bundle saved = Saves.read(data);
+		if (!(saved.get(FLOOR) instanceof Level level)) throw new IOException("The saved game lacks a floor");
 		Stands.enter(level);
 		level.heroFOV = new boolean[level.length()];
 		Globals.now(now);
@@ -408,6 +424,8 @@ public final class Room {
 		for (Mob m : level.mobs) m.restoreEnemy();
 		level.addRespawner();
 		Room room = new Room(depth, branch, level, null, sink);
+		room.slain = saved.getBoolean(SLAIN); // older saves do not say, and older than public dungeons they are
+		room.refill.restore(saved);
 		room.withGlobals(() -> Stands.standIns(level));
 		return room;
 	}
@@ -436,7 +454,11 @@ public final class Room {
 		else room.withGlobals(write);
 		b.put(GOLD, purse.gold);
 		b.put(ENERGY, purse.energy);
+		b.put(REWARDED, purse.rewarded.toArray(new String[0]));
 	}
+
+	/** The quests whose reward this hero has had. Saved with them. */
+	static java.util.Set<String> rewarded(Hero h) { return PURSES.get(h).rewarded; }
 
 	static Hero unpack(Bundle b) throws IOException {
 		Globals.fresh();
@@ -449,6 +471,7 @@ public final class Room {
 			if (!(b.get(Saves.ACTOR) instanceof Hero h)) throw new IOException("The saved game lacks a hero");
 			purse.gold = b.getInt(GOLD);
 			purse.energy = b.getInt(ENERGY);
+			if (b.contains(REWARDED)) purse.rewarded.addAll(List.of(b.getStringArray(REWARDED))); // older saves have none
 			PURSES.put(h, purse);
 			((RtHero) h).spdcoop$input(new HeroInput());
 			return h;
@@ -508,7 +531,10 @@ public final class Room {
 			// A mob spawned or a gas created mid-fight arrives without a stand-in; see Stands.
 			Stands.standIns(level);
 			fallen();
+			// Whoever joins or leaves changes how soon the next enemy comes, also of the wait that has begun.
+			level.addRespawner();
 			RealTime.tick();
+			if (Rules.now().open()) refill.step(level, heroes.size());
 		});
 	}
 
@@ -524,6 +550,8 @@ public final class Room {
 		Stage.turn = this::turn;
 		Stage.party = this::heroes;
 		Stage.gather = this::gather;
+		Stage.looted = refill::looted;
+		Stage.slain = () -> slain = true;
 		try {
 			if (!heroes.isEmpty()) about(heroes.get(0));
 			what.run();
@@ -533,6 +561,8 @@ public final class Room {
 			Stage.turn = null;
 			Stage.party = null;
 			Stage.gather = null;
+			Stage.looted = null;
+			Stage.slain = null;
 			RealTime.use(before);
 			globals.harvest();
 		}
