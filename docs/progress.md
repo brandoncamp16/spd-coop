@@ -1238,6 +1238,20 @@ Measured in the same short run (title, standing, walking, ten rats, the bag) wit
 - Base, drop amount, quickslots, shopkeeper, server, client and splitscreen cost next to nothing. A server with players takes a few percent of one core.
 - Not measured: a slow computer, and several players' windows at once.
 
+### One jar for everyone (branch `brandon`), 2026-12-25
+
+- `./gradlew releaseJar` packs the `lib` and `mods` jars unchanged into one jar. `launcher` (Java 8, so that an old Java can say it is too old) finds a newer Java if there is one,
+  and unpacks into a folder named after the contents. A lock beside it says that it is in use, so an update never takes it from a running game.
+- `Launch` asks (`Picker`, `StartWindow`) and starts the game as a second process. A Mac needs that: the game wants the first thread, Java's own windows want it free. Exit code 75 starts it again.
+- `ModChoice` keeps what is **off** in `config/mods-off.txt`, so new mods start on. `api` and `base` cannot be off, or the original's saves would be used.
+- Hosts and further players' windows are started by `Child`, with the mods this game runs with and not those chosen for the next start.
+- The line with the number of mods is in `base` now (`ModsLineMixin`), since the co-op mod can be off.
+- A run saved with all mods loads with none. Only a shopkeeper who is fighting is gone then; the list says so before.
+- Found on the way: a run with an angry shopkeeper could not be opened to others, because `Region` asked a hero who was not there yet.
+- Checks: `ModChoiceTest`, `UnpackTest`, `JavasTest`, `SdlLibraryTest`; headless parts `without` (each mod off, and all) and `sdl`; the jar under Java 8, 17, 21 and 25;
+  in hidden windows the first start, switching by mouse and controller, Restart Now, saved runs, split-screen.
+- Java does not draw its windows off the screen, and does not hear posted clicks there. The buttons of `Picker` were pressed from inside.
+
 ### To try with a real controller
 
 Items 5 and 9 are for the Modern preset. With Classic, R3 switches Auto / Manual at once and Menu only pauses.

@@ -37,7 +37,7 @@ public final class RepoRules {
 	private RepoRules() {}
 
 	public static void main(String[] args) throws Exception {
-		Path gameJar = Path.of(args[0]), repo = Path.of(args[1]), staged = Path.of(args[2]);
+		Path gameJar = Path.of(args[0]), repo = Path.of(args[1]), staged = Path.of(args[2]), release = Path.of(args[3]);
 		Map<String, String> game = new HashMap<>();
 		try (ZipFile z = new ZipFile(gameJar.toFile())) {
 			for (ZipEntry e : z.stream().toList()) {
@@ -63,6 +63,20 @@ public final class RepoRules {
 				}
 			}
 		}
+		// What players download has jars in it.
+		Set<String> had = new TreeSet<>();
+		try (ZipFile z = new ZipFile(release.toFile())) {
+			for (ZipEntry e : z.stream().toList()) {
+				byte[] data = read(z, e);
+				String in = release.getFileName().toString();
+				problems.addAll(checkEntry(in, e.getName(), data, game));
+				if (!e.getName().endsWith(".jar")) continue;
+				had.add(e.getName());
+				java.util.zip.ZipInputStream inner = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(data));
+				for (ZipEntry i; (i = inner.getNextEntry()) != null; ) problems.addAll(checkEntry(in + "!" + e.getName(), i.getName(), inner.readAllBytes(), game));
+			}
+		}
+		if (had.stream().noneMatch(n -> n.startsWith("bundle/mods/base-")) || had.stream().anyMatch(n -> n.contains("testkit"))) problems.add("the release has the wrong jars in it: " + had);
 		if (files == 0 || jars == 0 || game.isEmpty()) problems.add("nothing was checked: files=" + files + " jars=" + jars);
 		problems.forEach(p -> System.err.println("PROBLEM " + p));
 		System.out.printf("REPO RULES %s: %d files, %d jars, compared with %d game files%n",

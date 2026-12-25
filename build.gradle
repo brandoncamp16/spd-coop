@@ -92,11 +92,11 @@ tasks.register('headlessCheck', JavaExec) {
 }
 def rules = tasks.register('repoRules', JavaExec) {
     group = 'verification'; description = 'Fails if anything from the game is in the repo or our jars.'
-    dependsOn stageTest
+    dependsOn stageTest, 'releaseJar'
     javaLauncher = launcher17()
     classpath = configurations.toolbox
     mainClass = 'spdcoop.tools.RepoRules'
-    args gameJar, rootDir, file('run/headless')
+    args gameJar, rootDir, file('run/headless'), file("dist/spd-coop-${project.version}.jar")
 }
 tasks.register('verify') {
     group = 'verification'
