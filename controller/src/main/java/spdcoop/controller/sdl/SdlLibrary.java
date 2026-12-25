@@ -23,7 +23,7 @@ final class SdlLibrary {
 
 	/** SDL asks for libusb by its name alone, and gets the one that is loaded already. Everything but a Switch 2 controller works without. */
 	private static void usb() {
-		if (!System.getProperty("os.name").startsWith("Windows")) return; // Linux has its own
+		if (!System.getProperty("os.name").startsWith("Windows")) return; // Linux has its own, and a Mac does without
 		try {
 			System.load(copy("windows-x64/libusb-1.0.dll").toString());
 		} catch (IOException | LinkageError e) {
@@ -33,10 +33,15 @@ final class SdlLibrary {
 
 	private static Path unpack() throws IOException {
 		String os = System.getProperty("os.name").toLowerCase(Locale.ROOT), arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
-		if (!arch.equals("amd64") && !arch.equals("x86_64")) throw new IOException("no SDL for " + os + " on " + arch);
-		String name = os.startsWith("windows") ? "windows-x64/SDL3.dll" : os.startsWith("linux") ? "linux-x64/libSDL3.so" : null;
-		if (name == null) throw new IOException("no SDL for " + os);
-		return copy(name);
+		return copy(name(os, arch));
+	}
+
+	static String name(String os, String arch) throws IOException {
+		boolean intel = arch.equals("amd64") || arch.equals("x86_64");
+		if (os.startsWith("mac") && (intel || arch.equals("aarch64"))) return intel ? "mac-x64/libSDL3.dylib" : "mac-arm64/libSDL3.dylib";
+		if (intel && os.startsWith("windows")) return "windows-x64/SDL3.dll";
+		if (intel && os.startsWith("linux")) return "linux-x64/libSDL3.so";
+		throw new IOException("no SDL for " + os + " on " + arch);
 	}
 
 	private static Path copy(String name) throws IOException {

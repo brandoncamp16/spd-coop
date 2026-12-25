@@ -8,7 +8,7 @@
     "DesktopLauncherMixin", "LostSlotsMixin", "PixelScaleMixin", "BackArrowMixin", "OldTutorialMixin", "ChromeMixin", "IconTabMixin", "LabeledTabMixin",
     "TabAccess", "OptionSliderAccess", "VolumeMixin", "DisplayTabMixin", "UiTabMixin", "RefillMixin", "RefillTabMixin",
     "InputTabMixin", "DataTabMixin", "AudioTabMixin", "WndSettingsMixin",
-    "InventoryOpenAccess", "InventoryClosedMixin", "PracticeSceneMixin", "PracticeWayMixin", "PracticeMenuMixin", "TutorialOfferMixin", "GuideTabMixin"
+    "InventoryOpenAccess", "InventoryClosedMixin", "PracticeSceneMixin", "PracticeWayMixin", "PracticeMenuMixin", "ModsLineMixin", "TutorialOfferMixin", "GuideTabMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

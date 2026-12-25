@@ -102,6 +102,8 @@ public final class SpdGameProvider implements GameProvider {
 			MethodHandle main = MethodHandles.lookup().findStatic(loader.loadClass(getEntrypoint()), "main",
 					MethodType.methodType(void.class, String[].class));
 			main.invokeExact(arguments.toArray());
+			// The player has changed the mods and wants to go on playing.
+			if (ModChoice.wantsAgain()) System.exit(ModChoice.AGAIN);
 		} catch (RuntimeException | Error e) {
 			throw e;
 		} catch (Throwable t) {

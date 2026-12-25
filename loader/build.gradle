@@ -2,4 +2,5 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:$fabric_loader"
     ['asm', 'asm-analysis', 'asm-commons', 'asm-tree', 'asm-util'].each { implementation "org.ow2.asm:$it:$asm" }
     implementation "net.fabricmc:sponge-mixin:$mixin"
+    implementation "net.java.dev.jna:jna:$jna" // asks the system whether Shift is held
 }

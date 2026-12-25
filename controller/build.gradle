@@ -1,4 +1,4 @@
-configurations { sdlWindows; sdlLinux; usbWindows }
+configurations { sdlWindows; sdlLinux; sdlMacIntel; sdlMacApple; usbWindows }
 dependencies {
     compileOnly files(rootProject.gameJar)
     compileOnly project(':api')
@@ -10,6 +10,8 @@ dependencies {
     // SDL 3 itself, as LWJGL builds it. Only the library is used, not LWJGL's Java side: the game has an older LWJGL.
     sdlWindows "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-windows@jar"
     sdlLinux "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-linux@jar"
+    sdlMacIntel "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-macos@jar"
+    sdlMacApple "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-macos-arm64@jar"
     // SDL reads Nintendo's Switch 2 controllers through libusb, which Windows does not have.
     usbWindows "libusb:libusb_package:$libusb@whl"
     testImplementation files(rootProject.gameJar)
@@ -26,9 +28,9 @@ processResources {
         includeEmptyDirs = false
         eachFile { it.path = "spdcoop/sdl/windows-x64/${it.name}" }
     }
-    ['windows-x64': configurations.sdlWindows, 'linux-x64': configurations.sdlLinux].each { dir, jars ->
+    ['windows-x64': configurations.sdlWindows, 'linux-x64': configurations.sdlLinux, 'mac-x64': configurations.sdlMacIntel, 'mac-arm64': configurations.sdlMacApple].each { dir, jars ->
         from({ jars.collect { zipTree(it) } }) {
-            include '**/SDL3.dll', '**/libSDL3.so'
+            include '**/SDL3.dll', '**/libSDL3.so', '**/libSDL3.dylib'
             includeEmptyDirs = false
             eachFile { it.path = "spdcoop/sdl/$dir/${it.name}" }
         }

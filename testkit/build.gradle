@@ -1,6 +1,7 @@
 dependencies {
     compileOnly files(rootProject.gameJar)
     compileOnly project(':api')
+    compileOnly project(':loader')
     compileOnly project(':base')
     compileOnly project(':net')
     compileOnly project(':dropamount')

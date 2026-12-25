@@ -15,7 +15,6 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.FileUtils;
 import com.watabou.utils.GameSettings;
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -32,7 +31,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import spdcoop.api.Elsewhere;
 import spdcoop.api.LocalPads;
 import spdcoop.base.tutorial.Practice;
@@ -40,6 +38,7 @@ import spdcoop.client.Identity;
 import spdcoop.client.NetGame;
 import spdcoop.client.TogetherScene;
 import spdcoop.client.WndMultiplayer;
+import spdcoop.loader.Child;
 import spdcoop.net.Messages;
 import spdcoop.server.Lobby;
 
@@ -310,15 +309,9 @@ public final class Splitscreen {
 	}
 
 	private static Other open(int number, Seats.Seat seat, boolean choose) throws IOException {
-		String game = System.getProperty("spdcoop.game");
-		if (game == null) throw new IOException("Cannot find the game to open another window of");
 		String own = System.getProperty("spdcoop.profile", ""), profile = (own.isEmpty() ? "" : own + "-") + "p" + number;
 		settings(number, profile, seat);
-		String java = Path.of(System.getProperty("java.home"), "bin", File.separatorChar == '\\' ? "java.exe" : "java").toString();
-		String classPath = Stream.of(System.getProperty("java.class.path").split(File.pathSeparator))
-				.map(p -> Path.of(p).toAbsolutePath().toString()).collect(Collectors.joining(File.pathSeparator));
-		ProcessBuilder b = new ProcessBuilder(java, "-Xmx1g", "-D" + PROPERTY + "=" + number, "-Dspdcoop.profile=" + profile,
-				"-cp", classPath, "spdcoop.loader.Main", "--game", game);
+		ProcessBuilder b = new ProcessBuilder(Child.command(true, List.of("-Xmx1g", "-D" + PROPERTY + "=" + number, "-Dspdcoop.profile=" + profile)));
 		b.environment().put(NAME, seat.name);
 		b.environment().put(HERO, seat.hero);
 		b.environment().put(HOST, host);

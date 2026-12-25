@@ -88,7 +88,7 @@ class RequirementsTest {
 	}
 
 	@Test void aCircleEnds() {
-		Requirements.Mod a = new Requirements.Mod("a", "A", "1", Set.of("a"), Set.of("b")), b = new Requirements.Mod("b", "B", "1", Set.of("b"), Set.of("a", "c"));
+		Requirements.Mod a = new Requirements.Mod("a", "A", "1", "", Set.of("a"), Set.of("b")), b = new Requirements.Mod("b", "B", "1", "", Set.of("b"), Set.of("a", "c"));
 		assertEquals(2, Requirements.check(List.of(a, b)).size());
 	}
 

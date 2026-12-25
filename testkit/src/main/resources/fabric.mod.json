@@ -10,12 +10,6 @@
   ],
   "depends": {
     "shatteredpd": "4.0.4",
-    "spdcoop-api": "*",
-    "spdcoop-dropamount": "*",
-    "spdcoop-base": "*",
-    "spdcoop-realtime": "*",
-    "spdcoop-controller": "*",
-    "spdcoop-server": "*",
-    "spdcoop-shopkeeper": "*"
+    "spdcoop-base": "*"
   }
 }

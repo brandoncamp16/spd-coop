@@ -1,11 +1,9 @@
-package spdcoop.client;
+package spdcoop.base.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import spdcoop.base.ui.UpdateCheck;
-import spdcoop.base.ui.WndMods;
 
 /** The "N Mods Installed" line on the title screen: plain text that opens the Mods window. */
 public final class ModsButton extends Button {

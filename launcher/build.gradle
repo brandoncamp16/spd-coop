@@ -1,0 +1,2 @@
+// The first thing that runs. An old Java has to be able to run it, to say that it is too old.
+tasks.named('compileJava') { options.release = 8; options.compilerArgs << '-Xlint:-options' }

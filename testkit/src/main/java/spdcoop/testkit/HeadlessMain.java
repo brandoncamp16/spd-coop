@@ -96,6 +96,8 @@ public final class HeadlessMain {
 		});
 		part("tutorial", () -> TutorialCheck.run(HeadlessMain::check));
 		part("coop", () -> CoopCheck.run(HeadlessMain::check));
+		part("without", () -> WithoutCheck.run(HeadlessMain::check));
+		part("sdl", () -> SdlCheck.run(HeadlessMain::check));
 		if (parts == 0) check("there is a part called " + ONLY, false, "");
 		String what = ONLY == null ? "HEADLESS" : ONLY.toUpperCase(java.util.Locale.ROOT);
 		System.out.println(what + (failures == 0 ? " CHECK PASSED" : " CHECK FAILED: " + failures));

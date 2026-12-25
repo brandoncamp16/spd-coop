@@ -10,6 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.CustomValue;
 import net.fabricmc.loader.api.metadata.ModMetadata;
+import spdcoop.loader.ModChoice;
 
 /**
  * Which mods to list, what to call them and where to get them. The pieces of the co-op mod are one line
@@ -19,6 +20,7 @@ public final class Mods {
 
 	/** One line on the Mods window and the title screen. */
 	public static final class Entry {
+		public final String id;
 		/** What the line says. */
 		public final String name;
 		/** The version that is installed. */
@@ -30,15 +32,19 @@ public final class Mods {
 		/** What has to be installed for it to work, or empty if it does. */
 		public final List<String> needs;
 
-		Entry(String name, String version, String page, String repo) { this(name, version, page, repo, List.of()); }
+		Entry(String id, String name, String version, String page, String repo) { this(id, name, version, page, repo, List.of()); }
 
-		Entry(String name, String version, String page, String repo, List<String> needs) {
+		Entry(String id, String name, String version, String page, String repo, List<String> needs) {
+			this.id = id;
 			this.name = name;
 			this.version = version;
 			this.page = page;
 			this.repo = repo;
 			this.needs = needs;
 		}
+
+		/** Whether it does anything now: it has what it needs, and was on when the game started. */
+		public boolean runs() { return needs.isEmpty() && (choice() == null || choice().started(id)); }
 
 		/** "Real Time Combat and Controller Support". */
 		public String needed() {
@@ -71,7 +77,26 @@ public final class Mods {
 			String[] s = line.split("\t");
 			if (s.length < 4) continue;
 			boolean ours = s[0].startsWith("spdcoop-");
-			out.put(s[0], new Entry(s[1], s[2], ours ? PAGE : null, ours ? REPO : null, List.of(s).subList(3, s.length)));
+			out.put(s[0], new Entry(s[0], s[1], s[2], ours ? PAGE : null, ours ? REPO : null, List.of(s).subList(3, s.length)));
+		}
+		return out;
+	}
+
+	/** What the player has switched on and off, or null where nobody can. */
+	static ModChoice choice() {
+		try {
+			return ModChoice.running();
+		} catch (LinkageError e) {
+			return null;
+		}
+	}
+
+	/** By id, those that this game was started without because the player wants it so. */
+	private static Map<String, Entry> unwanted() {
+		Map<String, Entry> out = new LinkedHashMap<>();
+		if (choice() != null) for (String[] m : choice().list()) {
+			boolean ours = m[0].startsWith("spdcoop-");
+			if (!choice().started(m[0])) out.put(m[0], new Entry(m[0], m[1], m[2], ours ? PAGE : null, ours ? REPO : null));
 		}
 		return out;
 	}
@@ -82,10 +107,12 @@ public final class Mods {
 		try {
 			Collection<ModContainer> all = FabricLoader.getInstance().getAllMods();
 			Map<String, Entry> off = off(System.getProperty(OFF, ""));
+			Map<String, Entry> unwanted = unwanted();
 			for (String id : OURS) {
 				ModMetadata m = of(all, id);
-				if (m != null) out.add(new Entry(m.getName(), m.getVersion().toString(), PAGE, REPO));
+				if (m != null) out.add(new Entry(id, m.getName(), m.getVersion().toString(), PAGE, REPO));
 				else if (off.containsKey(id)) out.add(off.remove(id));
+				else if (unwanted.containsKey(id)) out.add(unwanted.remove(id));
 			}
 			for (ModContainer mod : all) {
 				ModMetadata m = mod.getMetadata();
@@ -96,22 +123,23 @@ public final class Mods {
 					page = m.getCustomValue(UPDATE_PAGE).getAsString().strip();
 					if (page.isEmpty()) page = null;
 				}
-				out.add(new Entry(m.getName(), m.getVersion().toString(), page, repoOf(page)));
+				out.add(new Entry(id, m.getName(), m.getVersion().toString(), page, repoOf(page)));
 			}
 			out.addAll(off.values());
+			out.addAll(unwanted.values());
 		} catch (Throwable t) {
 			// not under Fabric, or the metadata could not be read: there is nothing to list
 		}
 		return out;
 	}
 
-	/** The version of the co-op mod itself, for the title screen. */
+	/** The version of the co-op mod itself, or null without it. */
 	public static String coopVersion() {
 		try {
 			ModMetadata m = of(FabricLoader.getInstance().getAllMods(), COOP);
-			return m != null ? m.getVersion().toString() : "0.0.0";
+			return m != null ? m.getVersion().toString() : null;
 		} catch (Throwable t) {
-			return "0.0.0";
+			return null;
 		}
 	}
 

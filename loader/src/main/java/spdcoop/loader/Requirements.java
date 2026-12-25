@@ -51,20 +51,23 @@ final class Requirements {
 			Map.entry("spdcoop-dropamount", "Drop Amount"));
 
 	/** {@code brings} is every id it stands for, its own too. */
-	record Mod(String id, String name, String version, Set<String> brings, Set<String> needs) {}
+	record Mod(String id, String name, String version, String about, Set<String> brings, Set<String> needs) {}
 
 	/** A mod that is left out, and the ids that have to be installed for it. */
 	record Off(Mod mod, Set<String> missing) {}
 
 	private Requirements() {}
 
-	/** Tells Fabric which mods to leave out, and the game why. Returns them. */
-	static List<Off> apply(Path mods) {
-		List<Off> off = check(read(mods));
-		if (off.isEmpty()) return off;
+	/** Tells Fabric which mods to leave out, and the game why. Returns those that lack something; {@code unwanted} ones the player has switched off. */
+	static List<Off> apply(List<Mod> all, Set<String> unwanted) {
+		List<Off> off = check(all.stream().filter(m -> !unwanted.contains(m.id)).toList());
+		Set<String> out = new TreeSet<>(unwanted);
+		for (Off o : off) out.add(o.mod.id);
+		if (out.isEmpty()) return off;
 		String others = System.getProperty(SystemProperties.DISABLE_MOD_IDS, "");
-		String ours = off.stream().map(o -> o.mod.id).collect(Collectors.joining(","));
+		String ours = String.join(",", out);
 		System.setProperty(SystemProperties.DISABLE_MOD_IDS, others.isEmpty() ? ours : others + "," + ours);
+		if (!unwanted.isEmpty()) System.out.println("Switched off: " + String.join(", ", unwanted));
 		System.setProperty(PROPERTY, lines(off));
 		for (Off o : off) System.out.println(o.mod.name + " is off. It needs: " + String.join(", ", names(o.missing)));
 		return off;
@@ -150,6 +153,6 @@ final class Requirements {
 		brings.add(is.getId());
 		brings.addAll(is.getProvides());
 		Set<String> needs = is.getDependencies().stream().filter(d -> d.getKind() == ModDependency.Kind.DEPENDS).map(ModDependency::getModId).collect(Collectors.toSet());
-		return new Mod(is.getId(), is.getName(), is.getVersion().getFriendlyString(), brings, needs);
+		return new Mod(is.getId(), is.getName(), is.getVersion().getFriendlyString(), is.getDescription(), brings, needs);
 	}
 }

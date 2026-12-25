@@ -103,6 +103,16 @@ tasks.register('verify') {
     dependsOn rules, 'headlessCheck', subprojects.collect { "${it.path}:test" }
 }
 
+// What a release is: one jar for every system, see launcher. The game is not in it.
+def releaseJar = tasks.register('releaseJar', Jar) {
+    group = 'distribution'; description = 'Builds the jar that players download, in dist/.'
+    destinationDirectory = file('dist'); archiveBaseName = 'spd-coop'; archiveVersion = project.version
+    manifest { attributes 'Main-Class': 'spdcoop.launcher.Start', 'Implementation-Version': project.version, 'Enable-Native-Access': 'ALL-UNNAMED' }
+    from(project(':launcher').sourceSets.main.output)
+    from('LICENSE')
+    from(configurations.launch) { into 'bundle/lib' }
+    from(configurations.mods) { into 'bundle/mods' }
+}
 // Player download: our code, Fabric's, and a small Java runtime. No game files.
 // Mods and Mixin may use any standard class, so the runtime holds all of Java SE.
 def runtime = tasks.register('runtimeImage', Exec) {

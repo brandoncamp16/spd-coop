@@ -3,7 +3,6 @@ package spdcoop.client;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.watabou.utils.FileUtils;
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
@@ -21,9 +20,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import spdcoop.api.Difficulty;
+import spdcoop.loader.Child;
 import spdcoop.realtime.Settings;
 import spdcoop.server.GameServer;
 import spdcoop.server.Rules;
@@ -79,15 +77,11 @@ final class HostProcess {
 		} catch (InterruptedException e) {
 			throw new IOException("Cancelled");
 		}
-		String game = System.getProperty("spdcoop.game");
-		if (game == null) throw new IOException("Cannot find the game to host with");
 		run = seed.getAsLong();
-		String java = Path.of(System.getProperty("java.home"), "bin", File.separatorChar == '\\' ? "java.exe" : "java").toString();
-		String classPath = Stream.of(System.getProperty("java.class.path").split(File.pathSeparator))
-				.map(p -> Path.of(p).toAbsolutePath().toString()).collect(Collectors.joining(File.pathSeparator));
-		List<String> command = new ArrayList<>(List.of(java, "-Xmx512m", "-Dspdcoop.child=true"));
-		command.addAll(settings);
-		command.addAll(List.of("-cp", classPath, "spdcoop.loader.Main", "--game", game, "--headless", "spdcoop.server.ServerMain"));
+		List<String> options = new ArrayList<>(List.of("-Xmx512m", "-Dspdcoop.child=true"));
+		options.addAll(settings);
+		List<String> command = Child.command(false, options);
+		command.addAll(List.of("--headless", "spdcoop.server.ServerMain"));
 		ProcessBuilder b = new ProcessBuilder(command);
 		b.environment().putAll(secrets);
 		b.redirectErrorStream(true);
