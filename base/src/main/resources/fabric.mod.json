@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spdcoop-base",
   "version": "${version}",
-  "name": "spd-coop base",
+  "name": "Mod Base",
   "description": "Keeps modded saves and settings apart from the original game's, and smooths the way into a game.",
   "license": "GPL-3.0-or-later",
   "mixins": ["spdcoop-base.mixins.json"],

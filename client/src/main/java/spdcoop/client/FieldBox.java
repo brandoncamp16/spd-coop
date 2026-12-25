@@ -10,14 +10,15 @@ import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.TextInput;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import spdcoop.api.Typing;
 
 /**
  * A field shown as a dark box with a grey name and its value, or as a red button, that turns into a text box when it is
  * pressed. Only one field is ever being typed into at a time, which {@link Fields} keeps track of.
  */
-final class FieldBox extends Button {
+public final class FieldBox extends Button {
 	/** What the box being typed into tells its owner about. */
-	interface Owner {
+	public interface Owner {
 		/** Another box is about to be typed into; finish with this one first. */
 		void fieldPressed(FieldBox box);
 		/** This box was finished, by pressing Enter or by another box taking over. */
@@ -42,7 +43,7 @@ final class FieldBox extends Button {
 		this(owner, label, value, max, set, false, false);
 	}
 
-	FieldBox(Owner owner, String label, Supplier<String> value, int max, Consumer<String> set, boolean masked, boolean button) {
+	public FieldBox(Owner owner, String label, Supplier<String> value, int max, Consumer<String> set, boolean masked, boolean button) {
 		this.owner = owner;
 		this.label = label;
 		this.value = value;
@@ -71,6 +72,9 @@ final class FieldBox extends Button {
 		updateText();
 	}
 
+	/** As if it had been clicked. */
+	public void press() { onClick(); }
+
 	@Override
 	protected void onClick() {
 		if (field == null) owner.fieldPressed(this);
@@ -93,6 +97,7 @@ final class FieldBox extends Button {
 		field.setText(value.get());
 		add(field);
 		layout();
+		Typing.ask.accept(field);
 	}
 
 	/** Turns the text box back into the dark box, with the value that was typed in. */
@@ -145,7 +150,7 @@ final class FieldBox extends Button {
 	}
 
 	/** Keeps track of the one field box being typed into, so that only one text box is live at a time. */
-	static final class Fields implements Owner {
+	public static final class Fields implements Owner {
 		private FieldBox live;
 
 		@Override public void fieldPressed(FieldBox box) {
@@ -161,7 +166,7 @@ final class FieldBox extends Button {
 		}
 
 		/** Finishes whatever is being typed into, if anything is. */
-		void stop() {
+		public void stop() {
 			if (live != null) {
 				live.endEdit();
 				live = null;

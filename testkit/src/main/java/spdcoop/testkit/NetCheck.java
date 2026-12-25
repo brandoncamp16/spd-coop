@@ -431,6 +431,7 @@ final class NetCheck {
 		check.check("a click on the way takes the place of the one before", turned != before && back && on[0] == 0, "back " + back + ", elsewhere for " + on[0]);
 
 		away(room, ha, hb, a, b);
+		friends(room, ha, hb, a);
 		tooMuch(room, ha, hb, a, b);
 		items(room, ha, hb, a, b);
 
@@ -764,6 +765,31 @@ final class NetCheck {
 		return answer.join();
 	}
 
+	/** With attacks by hand a player can strike a friend they pick; nothing else ever does. */
+	private void friends(Room room, Hero ha, Hero hb, Client a) throws IOException, InterruptedException {
+		int was = hb.pos, beside = ha.pos + step(room, ha);
+		room.withHero(hb, () -> { hb.pos = beside; hb.HP = hb.HT; });
+		until(4, () -> false);
+		int w = room.level().width();
+		a.send(new Messages.Mode(AttackMode.AUTO));
+		a.send(new Messages.Target(hb.id()));
+		a.send(new Messages.Attack(true));
+		until(100, () -> false);
+		boolean spared = hb.HP == hb.HT;
+		a.send(new Messages.Mode(AttackMode.MANUAL));
+		until(100, () -> false);
+		a.send(new Messages.Attack(false));
+		spared &= hb.HP == hb.HT;
+		int stood = ha.pos;
+		for (int i = 0; i < 40 && hb.HP == hb.HT; i++) {
+			a.send(new Messages.Target(hb.id()));
+			until(50, () -> hb.HP < hb.HT);
+		}
+		check.check("only a player's own hand strikes a friend", spared && hb.HP < hb.HT && ha.pos == stood, "spared " + spared + ", HP " + hb.HP + " of " + hb.HT);
+		room.withHero(hb, () -> { hb.pos = was; hb.HP = hb.HT; });
+		until(20, () -> false);
+	}
+
 	/** Both players loot, wear, drop, throw and drink their own things, and nobody else's. */
 	private void items(Room room, Hero ha, Hero hb, Client a, Client b) throws IOException, InterruptedException {
 		int w = room.level().width();
@@ -809,9 +835,17 @@ final class NetCheck {
 
 		room.withGlobals(() -> ha.HP = 10);
 		int most = ha.HT;
+		// While a stick is held, which goes on asking for steps before the potion has had its turn.
+		int[] ways = {1, -1};
+		a.send(new Messages.Move(1, 0));
+		until(2, () -> false);
 		a.use(a.item(PotionOfHealing.class), Potion.AC_DRINK, 0);
+		for (int i = 0; i < 12; i++) {
+			a.send(new Messages.Move(ways[i / 3 % 2], 0));
+			until(1, () -> false);
+		}
 		boolean drunk = until(4000, () -> a.item(PotionOfHealing.class) == null && a.me()[2] > 10);
-		check.check("a player drinks a potion", drunk && ha.HT == most && a.own.HT == most, "HP " + a.me()[2] + " of " + a.own.HT);
+		check.check("a player drinks a potion, also while walking", drunk && ha.HT == most && a.own.HT == most, "HP " + a.me()[2] + " of " + a.own.HT);
 
 		// Throwing asks where. Both players are asked at once, and each answer goes with its own item.
 		room.withHero(hb, () -> new ThrowingStone().quantity(2).collect());

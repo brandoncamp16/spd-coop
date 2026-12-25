@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import spdcoop.controller.MousePointer;
 import spdcoop.controller.Pads;
 
 /**
@@ -38,6 +39,9 @@ abstract class ControllerHandlerMixin {
 		Pads.rumble(millis);
 		ci.cancel();
 	}
+
+	@Inject(method = "setControllerPointer", at = @At(value = "INVOKE", target = "Lcom/badlogic/gdx/Input;setCursorCatched(Z)V", shift = At.Shift.AFTER))
+	private static void spdcoop$swapped(boolean active, CallbackInfo ci) { MousePointer.swapped(); }
 
 	@Inject(method = "buttonDown", at = @At("HEAD"), cancellable = true)
 	private void spdcoop$down(Controller controller, int buttonCode, CallbackInfoReturnable<Boolean> cir) { spdcoop$button(controller, buttonCode, 1, cir); }

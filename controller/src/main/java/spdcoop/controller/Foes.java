@@ -5,6 +5,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
+import com.watabou.input.ControllerHandler;
+import com.watabou.noosa.Camera;
+import com.watabou.utils.PointF;
 import java.util.ArrayList;
 import java.util.List;
 import spdcoop.api.HeroControl;
@@ -47,6 +50,17 @@ public final class Foes {
 		return picked >= 0 && Actor.findById(picked) instanceof Char c && inSight(c) ? c : nearest();
 	}
 
+	/** One of them is under the cursor. */
+	static boolean underCursor() {
+		if (Dungeon.level == null || Dungeon.hero == null || !PadCursor.shown() || Camera.main == null) return false;
+		PointF s = ControllerHandler.getControllerPointerPos(), p = Camera.main.screenToCamera((int) s.x, (int) s.y);
+		for (Mob m : Dungeon.level.mobs) {
+			if (!inSight(m) || m.sprite == null) continue;
+			if (p.x >= m.sprite.x - 1 && p.x <= m.sprite.x + m.sprite.width() + 1 && p.y >= m.sprite.y - 1 && p.y <= m.sprite.y + m.sprite.height() + 1) return true;
+		}
+		return false;
+	}
+
 	private static Mob nearest() {
 		Mob near = null;
 		for (Mob m : Dungeon.level.mobs)
@@ -68,6 +82,7 @@ public final class Foes {
 
 	private static Char pick(int id) {
 		if (id < 0 || !(Actor.findById(id) instanceof Char c)) return null;
+		if (id != picked) Pads.tick();
 		picked = id;
 		QuickSlotButton.target(c);
 		HeroControl control = HeroControls.get();

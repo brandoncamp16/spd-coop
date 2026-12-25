@@ -1,5 +1,6 @@
 package spdcoop.realtime;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
@@ -89,9 +90,15 @@ public final class Combat {
 
 	private static void autoSwing(Hero h, RtHero x, float world) {
 		AttackMode mode = mode(h);
-		if (mode == AttackMode.OFF || x.spdcoop$afk()) return;
+		if (x.spdcoop$afk()) return;
 		boolean pressed = x.spdcoop$presses().pending(world);
 		if (mode == AttackMode.MANUAL && !pressed && !held(h)) return;
+		if (pressed && Actor.findById(x.spdcoop$presses().target()) instanceof Hero friend && friend != h) { // struck by hand while the weapon was not ready
+			x.spdcoop$presses().take(world);
+			x.spdcoop$tapped(-1);
+			if (mode == AttackMode.MANUAL && friend.isAlive() && h.canAttack(friend)) swing(h, friend);
+			return;
+		}
 		int tapped = pressed && x.spdcoop$presses().target() >= 0 ? x.spdcoop$presses().target() : x.spdcoop$tapped();
 		// Auto keeps hitting the enemy the player struck, and no other: starting a fight is the player's choice.
 		if (mode == AttackMode.AUTO && !pressed) tapped = x.spdcoop$current();

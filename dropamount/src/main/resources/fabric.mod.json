@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "spdcoop-dropamount",
   "version": "${version}",
-  "name": "spd-coop drop amount",
+  "name": "Drop Amount",
   "description": "Dropping a stack asks how many, so a party can share potions, food and darts.",
   "license": "GPL-3.0-or-later",
   "mixins": ["spdcoop-dropamount.mixins.json"],
-  "depends": { "shatteredpd": "4.0.4", "spdcoop-base": "*" }
+  "depends": { "shatteredpd": "4.0.4", "spdcoop-base": "*" },
+  "entrypoints": { "spdcoop-tutorial": ["spdcoop.dropamount.DropTutorial"] }
 }

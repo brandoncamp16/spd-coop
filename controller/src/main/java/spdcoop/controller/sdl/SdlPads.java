@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import spdcoop.api.LocalPads;
 import spdcoop.controller.logic.PadNames;
 
 /**
@@ -30,6 +31,8 @@ public final class SdlPads {
 		String name, profile;
 		PadNames.Family family = PadNames.Family.XBOX_360;
 		int axes, buttons, hats;
+		/** SDL doesn't know it, and it numbers its buttons the way controllers made for the Switch do. */
+		boolean nintendo;
 		/** Where each axis of an unknown joystick rests. Not every one rests in the middle. */
 		float[] rest;
 	}
@@ -53,8 +56,8 @@ public final class SdlPads {
 		if (sdl.SDL_Init(Sdl3.INIT_JOYSTICK | Sdl3.INIT_GAMEPAD) == 0) throw new IOException("SDL did not start: " + sdl.SDL_GetError());
 	}
 
-	/** Reads everything. Call once a frame. */
-	public void update(float seconds) {
+	/** Reads everything. Call once a frame. {@code mine} is the only controller that counts, or see {@link LocalPads}. */
+	public void update(float seconds, int mine) {
 		sdl.SDL_UpdateGamepads();
 		if ((look -= seconds) <= 0) {
 			look = LOOK;
@@ -67,6 +70,11 @@ public final class SdlPads {
 			close(o);
 			i.remove();
 			if (o == current) current = null;
+		}
+		if (mine != LocalPads.ANY) {
+			current = open.get(mine);
+			inputs = current == null ? Map.of() : read(current);
+			return;
 		}
 		if (current == null && !open.isEmpty()) current = open.values().iterator().next();
 		inputs = current == null ? Map.of() : read(current);
@@ -107,8 +115,22 @@ public final class SdlPads {
 		return current == null ? null : new PadDevice(current.name, current.profile, current.family, current.known, inputs);
 	}
 
+	/** All that are plugged in, by their number. */
+	public Map<Integer, PadDevice> all() {
+		Map<Integer, PadDevice> out = new LinkedHashMap<>();
+		open.forEach((id, o) -> out.put(id, new PadDevice(o.name, o.profile, o.family, o.known, o == current ? inputs : read(o))));
+		return out;
+	}
+
+	/** The number of the one in use, or {@link LocalPads#NONE}. */
+	public int number() { return current == null ? LocalPads.NONE : current.id; }
+
 	/** {@code strength} from 0 to 1. */
-	public void rumble(float strength, int milliseconds) {
+	public void rumble(float strength, int milliseconds) { shake(current, strength, milliseconds); }
+
+	public void rumble(int id, float strength, int milliseconds) { shake(open.get(id), strength, milliseconds); }
+
+	private void shake(Open current, float strength, int milliseconds) {
 		if (current == null) return;
 		short s = (short) Math.round(Math.max(0, Math.min(1, strength)) * 0xFFFF);
 		if (current.known) sdl.SDL_RumbleGamepad(current.handle, s, s, milliseconds);
@@ -144,7 +166,10 @@ public final class SdlPads {
 			o.name = sdl.SDL_GetGamepadName(o.handle);
 			o.family = PadNames.detect(sdl.SDL_GetGamepadType(o.handle), sdl.SDL_GetRealGamepadType(o.handle),
 					sdl.SDL_GetGamepadVendor(o.handle) & 0xFFFF, sdl.SDL_GetGamepadProduct(o.handle) & 0xFFFF, o.name, sdl.SDL_GetGamepadButtonLabel(o.handle, 0));
-			System.out.println("Controller: " + o.name + ", shown as " + o.family.title);
+			Pointer mapping = sdl.SDL_GetGamepadMapping(o.handle);
+			System.out.printf("Controller: %s (%04x:%04x), shown as %s, read as %s%n", o.name, sdl.SDL_GetGamepadVendor(o.handle) & 0xFFFF,
+					sdl.SDL_GetGamepadProduct(o.handle) & 0xFFFF, o.family.title, mapping == null ? "?" : mapping.getString(0, "UTF-8"));
+			if (mapping != null) sdl.SDL_free(mapping);
 			o.profile = PadDevice.GAMEPAD;
 		} else {
 			o.handle = sdl.SDL_OpenJoystick(id);
@@ -158,6 +183,13 @@ public final class SdlPads {
 				close(o);
 				return null;
 			}
+			int vendor = sdl.SDL_GetJoystickVendorForID(id) & 0xFFFF;
+			o.nintendo = PadNames.switchOrder(vendor, o.name, o.buttons, o.axes, o.hats);
+			if (o.nintendo) {
+				o.family = PadNames.Family.NINTENDO;
+				o.profile += "_n"; // buttons chosen before this was known were numbered differently
+			}
+			System.out.printf("Controller: %s (%s), not known to SDL, %d buttons, %d axes, %d hats%s%n", o.name, o.profile, o.buttons, o.axes, o.hats, o.nintendo ? ", made for a Switch" : "");
 			o.rest = new float[o.axes];
 			for (int a = 0; a < o.axes; a++) {
 				float v = part(sdl.SDL_GetJoystickAxis(o.handle, a));
@@ -180,7 +212,7 @@ public final class SdlPads {
 			for (int a = 0; a < Sdl3.AXES; a++) axis(m, a, part(sdl.SDL_GetGamepadAxis(o.handle, a)));
 			return m;
 		}
-		for (int b = 0; b < o.buttons; b++) if (sdl.SDL_GetJoystickButton(o.handle, b) != 0) m.put("b" + b, 1f);
+		for (int b = 0; b < o.buttons; b++) if (sdl.SDL_GetJoystickButton(o.handle, b) != 0) m.put("b" + (o.nintendo ? PadNames.fromSwitch(b) : b), 1f);
 		for (int a = 0; a < o.axes; a++) {
 			float v = part(sdl.SDL_GetJoystickAxis(o.handle, a));
 			axis(m, a, o.rest[a] == 0 ? v : (v - o.rest[a]) / 2);

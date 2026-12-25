@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.MenuPane;
@@ -26,7 +27,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import spdcoop.api.Controls;
 import spdcoop.api.HeroControls;
+import spdcoop.realtime.ClassButton;
 import spdcoop.realtime.Combat;
 import spdcoop.realtime.Heal;
 import spdcoop.realtime.HoldKey;
@@ -36,6 +39,7 @@ import spdcoop.realtime.QuickKeys;
 import spdcoop.realtime.Ranged;
 import spdcoop.realtime.RealTime;
 import spdcoop.realtime.Settings;
+import spdcoop.realtime.TargetView;
 import spdcoop.realtime.TurnsLeft;
 import spdcoop.realtime.ui.AttackModeButton;
 import spdcoop.realtime.ui.CombatBorder;
@@ -85,6 +89,15 @@ public abstract class GameSceneMixin extends PixelScene {
 		}
 		if (n == QuickKeys.RANGED) {
 			Ranged.start();
+			return;
+		}
+		if (n == QuickKeys.ABILITY) {
+			ActionIndicator.Action ability = ActionIndicator.action;
+			if (ability != null) ability.doAction(); // what it needed may be gone by now
+			return;
+		}
+		if (n == QuickKeys.CLASS_ITEM) {
+			ClassButton.press();
 			return;
 		}
 		QuickSlotButton b = QuickSlotButtonAccess.spdcoop$quickslots()[n];
@@ -148,6 +161,7 @@ public abstract class GameSceneMixin extends PixelScene {
 		add(border);
 		overFogEffects.add(new TurnCircle());
 		overFogEffects.add(new LockMark());
+		add(new TargetView(status, inventory, menu));
 		QuickKeys.clear();
 		HoldKey.HEAL.forget();
 		HoldKey.RANGED.forget();
@@ -182,6 +196,8 @@ public abstract class GameSceneMixin extends PixelScene {
 					return true;
 				}
 			}
+			if (Controls.modern && KeyBindings.getActionForKey(event) == SPDAction.TAG_ACTION && ActionIndicator.action != null && RealTime.active() && RealTime.replica == null
+					&& !GameScene.showingWindow() && QuickKeys.key(QuickKeys.ABILITY, event.pressed)) return true;
 			int slot = spdcoop$slotFor(KeyBindings.getActionForKey(event));
 			return slot >= 0 && spdcoop$there(slot) && RealTime.active() && !GameScene.showingWindow() && QuickKeys.key(slot, event.pressed);
 		});

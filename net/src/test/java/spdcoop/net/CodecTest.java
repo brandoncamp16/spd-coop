@@ -82,7 +82,6 @@ public final class CodecTest {
         f.add(new Messages.Target(Integer.MIN_VALUE));
         f.add(new Messages.Mode(AttackMode.AUTO));
         f.add(new Messages.Mode(AttackMode.MANUAL));
-        f.add(new Messages.Mode(AttackMode.OFF));
         f.add(new Messages.UseItem(3, "THROW", 0));
         f.add(new Messages.UseItem(-1, "", 7));
         f.add(new Messages.Order(Messages.Order.SEARCH, ""));
@@ -244,7 +243,7 @@ public final class CodecTest {
         assertArrayEquals(new byte[] {0x09, (byte) 0x80, 0x01}, Codec.encode(new Messages.Ping(128L)));
         assertArrayEquals(new byte[] {0x09, (byte) 0xAC, 0x02}, Codec.encode(new Messages.Ping(300L)));
         assertArrayEquals(new byte[] {0x05, 0x00}, Codec.encode(new Messages.Mode(AttackMode.AUTO)));
-        assertArrayEquals(new byte[] {0x05, 0x02}, Codec.encode(new Messages.Mode(AttackMode.OFF)));
+        assertArrayEquals(new byte[] {0x05, 0x01}, Codec.encode(new Messages.Mode(AttackMode.MANUAL)));
         assertArrayEquals(new byte[] {(byte) 0x84, 0x00}, Codec.encode(new Messages.Delta(List.of())));
         assertArrayEquals(new byte[] {(byte) 0x89, 0x00}, Codec.encode(new Messages.Respawn(0L)));
     }

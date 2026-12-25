@@ -10,7 +10,7 @@ import com.watabou.noosa.audio.Sample;
 
 /**
  * Says what was put down, or lands after it was thrown, as a sound of a name the game does not know. The game plays nothing for it, and a
- * host passes it on to whoever sees the hero, like any other sound. The better soundtrack listens for it.
+ * host passes it on to whoever sees the hero, like any other sound. The enhanced audio mod listens for it.
  */
 public final class DropSound {
 	public static final String PREFIX = "spdcoop_drop_";

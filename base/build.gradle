@@ -4,3 +4,8 @@ dependencies {
     compileOnly "net.fabricmc:fabric-loader:$fabric_loader"
     compileOnly "net.fabricmc:sponge-mixin:$mixin"
 }
+dependencies {
+    testImplementation files(rootProject.gameJar)
+    testImplementation project(':api')
+    testImplementation "net.fabricmc:fabric-loader:$fabric_loader"
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spdcoop-server",
   "version": "${version}",
-  "name": "spd-coop server",
+  "name": "Co-op Server",
   "description": "Runs cooperative games: live floors, player connections and the headless server process. Does nothing in a window by itself.",
   "license": "GPL-3.0-or-later",
   "mixins": [

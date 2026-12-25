@@ -8,6 +8,8 @@ import com.watabou.noosa.Game;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import spdcoop.api.Controls;
 import spdcoop.controller.logic.PadAction;
 import spdcoop.controller.logic.PadMap;
 import spdcoop.controller.logic.PadNames;
@@ -24,6 +26,8 @@ public final class WndPadButtons extends Window {
 	private final PadAction.Page page;
 
 	public WndPadButtons() { this(Pads.device(), PadAction.Page.BUTTONS, null); }
+
+	WndPadButtons(PadAction.Page page) { this(Pads.device(), page, null); }
 
 	private WndPadButtons(PadDevice d, PadAction.Page page, String note) {
 		super(0, 0, com.shatteredpixel.shatteredpixeldungeon.Chrome.get(com.shatteredpixel.shatteredpixeldungeon.Chrome.Type.WINDOW));
@@ -102,7 +106,7 @@ public final class WndPadButtons extends Window {
 	private PadMap map() { return Pads.map(profile, known); }
 
 	private void row(PadAction a, float x, float y, float width) {
-		RenderedTextBlock label = PixelScene.renderTextBlock(a.title, 6);
+		RenderedTextBlock label = PixelScene.renderTextBlock(a.title(Controls.modern), 6);
 		float buttons = width * 0.6f, each = buttons / PadAction.INPUTS;
 		label.setPos(x, y + (ROW - label.height()) / 2);
 		PixelScene.align(label);
@@ -116,7 +120,10 @@ public final class WndPadButtons extends Window {
 			RedButton b = new RedButton(picture == null ? "-" : "", 5) {
 				@Override protected void onClick() {
 					asked = 3 + a.ordinal() * PadAction.INPUTS + place - before;
-					Game.scene().addToFront(new WndPress(a, place));
+					Game.scene().addToFront(new WndPress(a, place, profile, known, note -> {
+						WindowNav.startOn(asked); // back where the player was
+						reopen(page, note);
+					}));
 				}
 			};
 			if (picture != null) b.icon(picture);
@@ -149,27 +156,35 @@ public final class WndPadButtons extends Window {
 		return true;
 	}
 
-	private final class WndPress extends Window {
+	/** Waits for a button to give to an action. */
+	static final class WndPress extends Window {
 		private static final float PATIENCE = 8, CLEARLY = 0.7f;
 		private final PadAction action;
 		private final int place;
+		private final String profile;
+		private final boolean known;
+		private final Consumer<String> after;
 		private boolean armed;
 		private float left = PATIENCE;
 
-		WndPress(PadAction action, int place) {
+		/** {@code after}: gets what there is to say about it, or null. */
+		WndPress(PadAction action, int place, String profile, boolean known, Consumer<String> after) {
 			super(0, 0, com.shatteredpixel.shatteredpixeldungeon.Chrome.get(com.shatteredpixel.shatteredpixeldungeon.Chrome.Type.WINDOW));
 			this.action = action;
 			this.place = place;
+			this.profile = profile;
+			this.known = known;
+			this.after = after;
 			int w = 120;
-			RenderedTextBlock text = PixelScene.renderTextBlock("Press the button, trigger or stick direction for _" + action.title + "_.", 7);
+			RenderedTextBlock text = PixelScene.renderTextBlock("Press the button, trigger or stick direction for _" + action.title(Controls.modern) + "_.", 7);
 			text.maxWidth(w);
 			add(text);
 			RedButton clear = new RedButton("Clear", 7) {
 				@Override protected void onClick() {
-					PadMap m = map();
+					PadMap m = Pads.map(profile, known);
 					boolean ok = m.clear(action, place);
 					Pads.save(profile, m);
-					finish(ok ? null : action.title + " needs at least one button.");
+					finish(ok ? null : action.title(Controls.modern) + " needs at least one button.");
 				}
 			};
 			clear.setRect(0, text.bottom() + 4, w / 2f - GAP, TAB);
@@ -209,14 +224,13 @@ public final class WndPadButtons extends Window {
 			PadMap.Change c = m.assign(action, place, most);
 			Pads.save(d.profile(), m);
 			String name = PadNames.of(most, Pads.family(d), d.known());
-			finish(c.done() ? c.from() == null ? null : name + " was " + c.from().title + ". " + (m.inputs(c.from()).isEmpty() ? "That has no button now." : "That now has another button.")
-					: c.from() == null ? null : name + " is the only button for " + c.from().title + ". Give that another one first.");
+			finish(c.done() ? c.from() == null ? null : name + " was " + c.from().title(Controls.modern) + ". " + (m.inputs(c.from()).isEmpty() ? "That has no button now." : "That now has another button.")
+					: c.from() == null ? null : name + " is the only button for " + c.from().title(Controls.modern) + ". Give that another one first.");
 		}
 
 		private void finish(String note) {
 			hide();
-			WindowNav.startOn(asked); // back where the player was
-			reopen(page, note);
+			after.accept(note);
 		}
 	}
 }

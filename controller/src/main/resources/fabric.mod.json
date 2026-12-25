@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "spdcoop-controller",
   "version": "${version}",
-  "name": "spd-coop controller",
+  "name": "Controller Support",
   "description": "Highlight menus, target switching, adjustable dead zone and vibration for game controllers. Works with or without real time.",
   "license": "GPL-3.0-or-later",
   "mixins": ["spdcoop-controller.mixins.json"],
-  "depends": { "shatteredpd": "4.0.4", "spdcoop-api": "*", "spdcoop-base": "*" }
+  "depends": { "shatteredpd": "4.0.4", "spdcoop-api": "*", "spdcoop-base": "*" },
+  "entrypoints": { "spdcoop-tutorial": ["spdcoop.controller.ControllerTutorial"] }
 }

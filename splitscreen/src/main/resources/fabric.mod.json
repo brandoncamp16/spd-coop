@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "spdcoop-splitscreen",
+  "version": "${version}",
+  "name": "Splitscreen",
+  "description": "Up to four players on one computer, each with a controller, in one window.",
+  "license": "GPL-3.0-or-later",
+  "mixins": ["spdcoop-splitscreen.mixins.json"],
+  "depends": {
+    "shatteredpd": "4.0.4",
+    "spdcoop-api": "*",
+    "spdcoop-base": "*",
+    "spdcoop-net": "*",
+    "spdcoop-server": "*",
+    "spdcoop-client": "*",
+    "spdcoop-controller": "*"
+  },
+  "entrypoints": { "main": ["spdcoop.splitscreen.Hooks"] }
+}

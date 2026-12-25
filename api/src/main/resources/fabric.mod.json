@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spdcoop-api",
   "version": "${version}",
-  "name": "spd-coop API",
+  "name": "Mod API",
   "license": "GPL-3.0-or-later",
   "depends": { "shatteredpd": "4.0.4" }
 }

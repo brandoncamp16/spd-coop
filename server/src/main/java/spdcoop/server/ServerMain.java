@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 import spdcoop.api.Difficulty;
 import spdcoop.realtime.Settings;
 import spdcoop.server.headless.Stage;
+import spdcoop.server.practice.Director;
+import spdcoop.server.practice.StageLevel;
 
 /**
  * Starts one game with no window. The loader runs it through {@code --headless}, which is what
@@ -33,6 +35,8 @@ public final class ServerMain {
 	public static final String ROOM = "SPDCOOP_ROOM";
 	/** Who hosts: the {@link GameServer#fingerprint} of the player whose window started this. */
 	public static final String HOST = "SPDCOOP_HOST";
+	/** What that player is called, for a run they have played alone so far. */
+	public static final String NAME = "SPDCOOP_NAME";
 	public static final int DEFAULT_PORT = 25570;
 	/** Before every line that is meant for whoever runs the server, and not for the log. */
 	private static final String SAYS = "SPDCOOP SAYS ";
@@ -43,14 +47,17 @@ public final class ServerMain {
 
 	public static void main(String[] args) {
 		int port = Integer.getInteger("spdcoop.port", DEFAULT_PORT);
+		// With bots that show how to play together, for one player on this computer, and nothing is kept.
+		boolean practice = Boolean.getBoolean("spdcoop.practice");
 		// Only this computer can connect unless the player asked to be reachable.
-		boolean open = Boolean.getBoolean("spdcoop.open");
+		boolean open = !practice && Boolean.getBoolean("spdcoop.open");
+		StageLevel.only = practice;
 		Stage.boot();
 		if ("EASY".equals(System.getProperty("spdcoop.difficulty"))) Settings.chooseDifficulty(Difficulty.EASY);
 		try {
 			GameServer server = new GameServer(port, open ? null : InetAddress.getLoopbackAddress(),
 					System.getenv(PASSWORD), Long.getLong("spdcoop.seed", DungeonSeed.randomSeed()),
-					Path.of(System.getProperty("spdcoop.save", "saves/multiplayer.dat")), !Boolean.getBoolean("spdcoop.new"));
+					practice ? null : Path.of(System.getProperty("spdcoop.save", "saves/multiplayer.dat")), !Boolean.getBoolean("spdcoop.new"), solo());
 			String room = System.getenv(ROOM);
 			server.list(room == null ? "" : room, ports(System.getProperty("spdcoop.beside", "")));
 			server.limit(Integer.getInteger("spdcoop.players", Lobby.MAX_PLAYERS));
@@ -61,7 +68,12 @@ public final class ServerMain {
 			}
 			String host = System.getenv(HOST);
 			if (!console && host != null) server.host(host);
-			if (console || Boolean.getBoolean("spdcoop.child")) listen(server, console);
+			Director director = practice ? new Director(server, System.getenv(PASSWORD), System.out::println) : null;
+			if (practice) {
+				server.limit(3);
+				server.after(director::beat);
+			}
+			if (console || Boolean.getBoolean("spdcoop.child")) listen(server, console, director);
 			CountDownLatch saved = new CountDownLatch(1);
 			Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 				server.stop();
@@ -85,16 +97,23 @@ public final class ServerMain {
 		}
 	}
 
+	/** The run that the hosting player has played alone so far, if that is what others join. */
+	private static SoloRun solo() {
+		String folder = System.getProperty("spdcoop.solo");
+		return folder == null ? null : new SoloRun(Path.of(folder), System.getenv(NAME), System.getenv(HOST));
+	}
+
 	private static int[] ports(String list) {
 		return Arrays.stream(list.split(",")).filter(s -> !s.isBlank()).mapToInt(s -> Integer.parseInt(s.trim())).toArray();
 	}
 
 	/** Whoever started this process holds its input open; when that ends, so does the game. */
-	private static void listen(GameServer server, boolean console) {
+	private static void listen(GameServer server, boolean console, Director director) {
 		Thread t = new Thread(() -> {
 			try (BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
 				for (String line; (line = in.readLine()) != null; ) {
 					if (console) server.command(line);
+					else if (director != null && line.startsWith(Director.SCENE)) director.scene(line.substring(Director.SCENE.length()).trim());
 					else if (line.startsWith(DIFFICULTY)) server.difficulty(Difficulty.valueOf(line.substring(DIFFICULTY.length())));
 				}
 			} catch (IOException e) {

@@ -164,6 +164,7 @@ public final class FloorNews {
 				if (l.map[cell(cells[i], l)] == terrain[i]) continue;
 				c.terrainBefore.put(cells[i], l.map[cells[i]]);
 				Level.set(cells[i], terrain[i], l);
+				edge(cells[i], l);
 			}
 			c.cells.addAll(c.terrainBefore.keySet());
 		}
@@ -203,6 +204,14 @@ public final class FloorNews {
 		if (b.contains(TILES)) decoration(b.getCollection(TILES), l.customTiles, c.newTiles, c.gone);
 		if (b.contains(WALLS)) decoration(b.getCollection(WALLS), l.customWalls, c.newWalls, c.gone);
 		return c;
+	}
+
+	/** A boss may rebuild a floor up to its very edge, where nobody can go or look whatever is drawn there. */
+	private static void edge(int cell, Level l) {
+		int x = cell % l.width(), y = cell / l.width();
+		if (x > 0 && y > 0 && x < l.width() - 1 && y < l.height() - 1) return;
+		l.passable[cell] = l.avoid[cell] = false;
+		l.solid[cell] = l.losBlocking[cell] = true;
 	}
 
 	/** The gas a window knows keeps its emitter, so that the clouds do not blink. */

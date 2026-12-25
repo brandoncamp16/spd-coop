@@ -27,19 +27,16 @@ public final class Settings {
 	public static boolean realTime() { return GameSettings.getBoolean(REAL_TIME, true); }
 	public static void realTime(boolean on) { GameSettings.put(REAL_TIME, on); }
 
-	/** Auto by default. */
+	/** Auto by default. There once was a third one, Off; whoever had that did not want to swing by themselves either. */
 	public static AttackMode attackMode() {
-		try {
-			return AttackMode.valueOf(GameSettings.getString(ATTACK_MODE, AttackMode.AUTO.name()));
-		} catch (IllegalArgumentException e) {
-			return AttackMode.AUTO;
-		}
+		String saved = GameSettings.getString(ATTACK_MODE, AttackMode.AUTO.name());
+		return saved.equals(AttackMode.MANUAL.name()) || saved.equals("OFF") ? AttackMode.MANUAL : AttackMode.AUTO;
 	}
 
 	public static void attackMode(AttackMode mode) { GameSettings.put(ATTACK_MODE, mode.name()); }
 
 	public static AttackMode nextAttackMode() {
-		AttackMode next = AttackMode.values()[(attackMode().ordinal() + 1) % AttackMode.values().length];
+		AttackMode next = attackMode() == AttackMode.AUTO ? AttackMode.MANUAL : AttackMode.AUTO;
 		attackMode(next);
 		return next;
 	}

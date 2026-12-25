@@ -36,7 +36,6 @@ public final class HealBox extends QuickBox {
 	}
 
 	@Override Item next(Hero h) { return Heal.next(h); }
-	@Override boolean useful(Hero h, Item item) { return h.HP < h.HT; }
 
 	@Override
 	void paint(Hero h, NinePatch back) {

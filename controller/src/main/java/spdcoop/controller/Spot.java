@@ -1,5 +1,7 @@
 package spdcoop.controller;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -8,7 +10,9 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingListPane;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.PointF;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,8 +39,40 @@ record Spot(Component item, ScrollPane pane, int part) {
 	/** Everything in a group tree that can be used right now, in the order it was added. */
 	static List<Spot> in(Group g) {
 		List<Spot> out = new ArrayList<>();
-		collect(g, null, out);
+		if (g instanceof GameScene) { // only what lies over the dungeon, not the dungeon itself
+			for (Gizmo m : members(g)) if (over(m)) collect(m, null, out);
+		} else {
+			collect(g, null, out);
+		}
 		return out;
+	}
+
+	private static boolean over(Gizmo m) { return m != null && m.camera() == PixelScene.uiCamera; }
+
+	/** Other places that do something when they are clicked, like a link in a text. Not those behind a window, which close it. */
+	static List<PointerArea> areas(Group g) {
+		List<PointerArea> out = new ArrayList<>();
+		for (Gizmo m : members(g)) {
+			if (m == null || !m.exists || !m.active || g instanceof GameScene && !over(m)) continue;
+			if (m instanceof PointerArea a) { // which counts as invisible itself
+				Camera c = a.camera();
+				if (c != null && a.width * a.height < c.width * c.height / 4f && AREAS.computeIfAbsent(a.getClass(), Spot::clicks)) out.add(a);
+			} else if (!m.visible) {
+				continue;
+			} else if (m instanceof ScrollPane p) {
+				out.addAll(areas(p.content()));
+			} else if (m instanceof Group child && !(m instanceof Button) && !(m instanceof OptionSlider)) {
+				out.addAll(areas(child));
+			}
+		}
+		return out;
+	}
+
+	private static final Map<Class<?>, Boolean> AREAS = new HashMap<>();
+
+	private static boolean clicks(Class<?> type) {
+		for (Class<?> k = type; k != PointerArea.class; k = k.getSuperclass()) for (Method m : k.getDeclaredMethods()) if (m.getName().equals("onClick")) return true;
+		return false;
 	}
 
 	/** The scrolling parts of a group tree. */
@@ -55,21 +91,21 @@ record Spot(Component item, ScrollPane pane, int part) {
 		return m == null ? List.of() : new ArrayList<>(m);
 	}
 
-	private static void collect(Group g, ScrollPane pane, List<Spot> out) {
-		for (Gizmo m : members(g)) {
-			if (m == null || !m.visible || !m.active) continue;
-			boolean shown = m instanceof Component c && c.width() > 0 && c.height() > 0;
-			if (m instanceof Button || m instanceof OptionSlider) { // what is in them is their picture and label
-				if (shown) out.add(new Spot((Component) m, pane, 0));
-			} else if (m instanceof ScrollPane p) {
-				collect(p.content(), p, out);
-			} else if (m instanceof Group child) {
-				int before = out.size();
-				collect(child, pane, out);
-				if (pane == null || !shown || out.size() > before || !clickable(m.getClass())) continue;
-				if (m.getClass().getName().endsWith(KEYS)) for (int i = 1; i <= KEYS_EACH; i++) out.add(new Spot((Component) m, pane, i));
-				else out.add(new Spot((Component) m, pane, 0));
-			}
+	private static void collect(Group g, ScrollPane pane, List<Spot> out) { for (Gizmo m : members(g)) collect(m, pane, out); }
+
+	private static void collect(Gizmo m, ScrollPane pane, List<Spot> out) {
+		if (m == null || !m.exists || !m.visible || !m.active) return;
+		boolean shown = m instanceof Component c && c.width() > 0 && c.height() > 0;
+		if (m instanceof Button || m instanceof OptionSlider) { // what is in them is their picture and label
+			if (shown) out.add(new Spot((Component) m, pane, 0));
+		} else if (m instanceof ScrollPane p) {
+			collect(p.content(), p, out);
+		} else if (m instanceof Group child) {
+			int before = out.size();
+			collect(child, pane, out);
+			if (pane == null || !shown || out.size() > before || !clickable(m.getClass())) return;
+			if (m.getClass().getName().endsWith(KEYS)) for (int i = 1; i <= KEYS_EACH; i++) out.add(new Spot((Component) m, pane, i));
+			else out.add(new Spot((Component) m, pane, 0));
 		}
 	}
 
@@ -104,6 +140,18 @@ record Spot(Component item, ScrollPane pane, int part) {
 		float y = box().cy();
 		return pane == null || y >= pane.top() && y <= pane.bottom();
 	}
+
+	/** Whether this point of the screen is on the part of it that can be seen. */
+	boolean under(PointF screen) {
+		Camera c = camera();
+		if (c == null) return false;
+		PointF p = c.screenToCamera((int) screen.x, (int) screen.y);
+		HighlightNav.Box b = box();
+		return p.x >= b.x() && p.x < b.x() + b.w() && p.y >= b.y() && p.y < b.y() + b.h() && (pane == null || p.y >= pane.top() && p.y < pane.bottom()) && inView();
+	}
+
+	/** What {@link #box} is measured by. */
+	Camera camera() { return pane == null ? item.camera() : pane.camera(); }
 
 	/** Scrolls its list, if need be, until all of it can be seen. */
 	void show() {

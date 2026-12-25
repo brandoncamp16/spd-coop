@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spdcoop-realtime",
   "version": "${version}",
-  "name": "spd-coop real-time combat",
+  "name": "Real Time Combat",
   "description": "Runs the dungeon on a real-time clock. Weapons swing on their own cooldown; items and abilities stay manual.",
   "license": "GPL-3.0-or-later",
   "mixins": [
@@ -14,6 +14,7 @@
     "spdcoop-base": "*"
   },
   "entrypoints": {
+    "spdcoop-tutorial": ["spdcoop.realtime.RealTimeTutorial"],
     "main": [
       "spdcoop.realtime.RealTimeMod"
     ]

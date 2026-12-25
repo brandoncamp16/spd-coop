@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RadialMenu;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -20,6 +21,8 @@ import com.watabou.noosa.ui.Component;
 import java.util.ArrayList;
 import java.util.List;
 import spdcoop.api.AttackMode;
+import spdcoop.api.ClassItem;
+import spdcoop.api.Controls;
 import spdcoop.api.HeroControl;
 import spdcoop.api.HeroControls;
 import spdcoop.api.RangedMenu;
@@ -127,10 +130,10 @@ public final class GlyphStrip extends Group {
 		Char foe = Foes.best();
 		HeroControl control = HeroControls.get();
 		Boolean auto = control != null && control.realTime() ? control.attackMode() == AttackMode.AUTO : null;
-		List<PadTips.Tip> tips = PadTips.list(place(), foe != null, foe != null && Dungeon.hero.canAttack(foe), auto, Pads.driver().paneState());
-		if (!PadSettings.wheel()) return tips;
-		// Then there is no row of slots to go along.
-		return tips.stream().filter(t -> !t.label().equals("Quickslots")).toList();
+		List<PadTips.Tip> tips = PadTips.list(place(), foe != null, foe != null && Dungeon.hero.canAttack(foe), auto, ActionIndicator.action != null || ClassItem.of(Dungeon.hero) != null, Controls.modern, Pads.driver().paneState());
+		boolean others = control != null && control.watching();
+		// With the wheel only there is no row of slots to go along.
+		return tips.stream().filter(t -> (others || !t.label().equals(PadTips.OTHERS)) && !(PadSettings.wheel() && t.label().equals("Quickslots"))).toList();
 	}
 
 	private static PadTips.Place place() {

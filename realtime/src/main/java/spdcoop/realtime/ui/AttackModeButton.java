@@ -9,7 +9,7 @@ import spdcoop.realtime.RealTime;
 import spdcoop.realtime.RtHero;
 import spdcoop.realtime.Settings;
 
-/** Shows the attack mode, cycles it on click, and has the weapon's cooldown as a bar under the word. */
+/** Shows the attack mode, switches it on click, and has the weapon's cooldown as a bar under the word. */
 public final class AttackModeButton extends StyledButton {
 	public static final float WIDTH = 31, HEIGHT = 14;
 	/** The part the word is in the middle of, and where the bar is, all inside the frame. */
@@ -75,7 +75,6 @@ public final class AttackModeButton extends StyledButton {
 		return switch (mode) {
 			case AUTO -> "AUTO";
 			case MANUAL -> "MANUAL";
-			case OFF -> "OFF";
 		};
 	}
 }

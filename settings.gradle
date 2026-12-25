@@ -3,8 +3,19 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        // libusb for Windows is on no Maven server. This is the package of the pyOCD project; controller/build.gradle checks it.
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'libusb'; url = 'https://files.pythonhosted.org/packages/'
+                    patternLayout { artifact 'da/68/08ff45393bf018d40c6a3483830c47a0fcc72b942f51f5b10ec41a214c00/libusb_package-[revision]-py3-none-win_amd64.[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule 'libusb', 'libusb_package' }
+        }
     }
 }
 include 'dropamount'
 rootProject.name = 'spd-coop'
-include 'loader', 'api', 'net', 'base', 'realtime', 'controller', 'quickslots', 'shopkeeper', 'soundtrack', 'server', 'client', 'testkit', 'tools'
+include 'loader', 'api', 'net', 'base', 'realtime', 'controller', 'quickslots', 'shopkeeper', 'soundtrack', 'server', 'client', 'splitscreen', 'testkit', 'tools'

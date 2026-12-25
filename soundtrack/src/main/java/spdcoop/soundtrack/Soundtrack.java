@@ -28,27 +28,55 @@ import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import spdcoop.api.Elsewhere;
 import spdcoop.soundtrack.mixin.SampleAccess;
 
 /**
- * The better soundtrack's switch, and its link to the game. While it is on, the game's own music player
+ * The three switches, and their link to the game. While better music is on, the game's own music player
  * is kept disabled: it still notes what it would play, so switching back brings the right piece.
  */
 public final class Soundtrack {
-	private static final String KEY = "spdcoop_better_soundtrack";
+	/** There was one switch for all three. Whoever had it on has them all on. */
+	private static final String ALL = "spdcoop_better_soundtrack";
+
+	/** Each can be on without the others. */
+	public enum Better {
+		/** Recorded sounds in place of the game's: hits, doors, steps in water and grass, items, scrolls, the menu's buttons. */
+		SFX("Better SFX"),
+		/** The quiet of the dungeon, and water that drips somewhere. */
+		AMBIENCE("Better Ambience"),
+		/** What is played in the menu, now and then in the dungeon, and for a boss. */
+		MUSIC("Better Music");
+
+		public final String title;
+		private final String key = "spdcoop_better_" + name().toLowerCase(Locale.ROOT);
+
+		Better(String title) { this.title = title; }
+
+		public boolean on() { return GameSettings.getBoolean(key, GameSettings.getBoolean(ALL, false)); }
+
+		public void on(boolean on) {
+			GameSettings.put(key, on);
+			if (this == SFX && !on) silenceSounds();
+			if (this == AMBIENCE && !on) silenceDrips();
+			if (!AMBIENCE.on() && !MUSIC.on()) SCORE.clear();
+			Music.INSTANCE.enable(music); // the game's own comes back through gameMusic
+		}
+	}
 
 	private static final Speakers SPEAKERS = new Speakers();
 	private static final Score SCORE = new Score(SPEAKERS, new Random());
 	private static final Steps STEPS = new Steps(SPEAKERS, () -> SPEAKERS.effect("wet_footsteps.ogg", Soundtrack.soundVolume));
 	private static final Random RANDOM = new Random();
 	private static final Drips DRIPS = new Drips(() -> SPEAKERS.drip(RANDOM.nextFloat()), Drips.SECONDS, RANDOM);
-	private static final Drips CAVE = new Drips(() -> SPEAKERS.effect("cave_dripping.ogg", Soundtrack.musicVolume), Drips.CAVE, RANDOM);
+	private static final Drips CAVE = new Drips(() -> SPEAKERS.effect("cave_dripping.ogg", Soundtrack.ambienceVolume), Drips.CAVE, RANDOM);
 	private static final Waders WADERS = new Waders();
 	private static final FloorEar EAR = new FloorEar();
-	/** The player's volumes for sounds and for music, 0 if they are off. */
-	private static float soundVolume, musicVolume;
+	/** The player's volumes for sounds and for ambience, 0 if they are off. */
+	private static float soundVolume, ambienceVolume;
 	/** The game's sounds that belong to reading a scroll. */
 	private static final Set<String> OF_SCROLLS = Set.of(Assets.Sounds.READ, Assets.Sounds.LULLABY, Assets.Sounds.CHALLENGE, Assets.Sounds.BLAST, Assets.Sounds.CHARMS);
 	private static final Reading READING = new Reading(() -> SPEAKERS.effect("scroll.ogg", soundVolume), 1.15f);
@@ -75,18 +103,10 @@ public final class Soundtrack {
 
 	private Soundtrack() {}
 
-	public static boolean on() { return GameSettings.getBoolean(KEY, false); }
-
-	public static void on(boolean on) {
-		GameSettings.put(KEY, on);
-		if (!on) silence();
-		Music.INSTANCE.enable(music); // comes back through gameMusic
-	}
-
 	/** The game switches its music on or off. Returns whether its own player should be. */
 	public static boolean gameMusic(boolean on) {
 		music = on;
-		return on && !on();
+		return on && !Better.MUSIC.on();
 	}
 
 	/**
@@ -99,15 +119,29 @@ public final class Soundtrack {
 		BossWatch.Boss boss = BossWatch.Boss.NONE;
 		if (where == Score.Where.DUNGEON) boss = boss(ordinary); // also while off, to be right when switched on
 		else if (where == Score.Where.MENU) BOSSES.forget();
-		if (!on()) return;
+		boolean sfx = Better.SFX.on(), ambience = Better.AMBIENCE.on(), better = Better.MUSIC.on();
+		if (!sfx && !ambience && !better) return;
 		float volumeOfSounds = Sample.INSTANCE.isEnabled() ? ((SampleAccess) (Object) Sample.INSTANCE).spdcoop$volume() : 0;
 		soundVolume = volumeOfSounds;
-		musicVolume = music ? volume : 0;
-		SPEAKERS.follow(musicVolume, volumeOfSounds, paused);
+		ambienceVolume = ambience ? Ambience.volume() : 0;
+		SPEAKERS.follow(music && better ? volume : 0, ambienceVolume, volumeOfSounds, paused);
 		if (paused) return;
 		float dt = Math.min(0.2f, Gdx.graphics.getDeltaTime());
-		SCORE.tick(dt, where, Dungeon.depth, boss);
+		// It has the quiet of the dungeon under the music. Whichever of the two is off is played at no volume.
+		if (ambience || better) SCORE.tick(dt, where, Dungeon.depth, boss);
 		boolean here = where == Score.Where.DUNGEON;
+		if (sfx) sounds(dt, here, volumeOfSounds);
+		if (!ambience) return;
+		if (here) {
+			DRIPS.tick(dt);
+			CAVE.tick(dt);
+		} else if (where == Score.Where.MENU) {
+			DRIPS.clear();
+			CAVE.clear();
+		}
+	}
+
+	private static void sounds(float dt, boolean here, float volumeOfSounds) {
 		floor(dt, here ? Dungeon.level : null, volumeOfSounds);
 		READING.tick(dt);
 		if (here) DROPS.tick(dt);
@@ -123,22 +157,26 @@ public final class Soundtrack {
 		}
 		pickedUpLeft -= dt;
 		bloomLeft -= dt;
-		if (here) {
-			DRIPS.tick(dt);
-			CAVE.tick(dt);
-		} else if (where == Score.Where.MENU) {
-			DRIPS.clear();
-			CAVE.clear();
-		}
 	}
 
 	/**
-	 * The game plays one of its short sounds. Returns whether ours takes its place. While the better soundtrack is off, none does.
+	 * The game plays one of its short sounds. Returns whether ours takes its place. While better sounds are off, none does.
 	 * @param loudness how loud this one is meant to be, 1 for most
 	 * @param volume   the player's volume for sounds, 0 if they are off
 	 */
 	public static boolean replaces(Object id, float loudness, float right, float pitch, float volume) {
-		if (!(id instanceof String) || letThrough || !on()) return false;
+		if (!(id instanceof String) || letThrough) return false;
+		if (Better.MUSIC.on() && !Elsewhere.sounds && id.equals(Assets.Sounds.DESCEND) && InterlevelScene.mode == InterlevelScene.Mode.DESCEND) {
+			// An ability of the Duelist uses the same sound; the mode is set only while a floor is being entered.
+			SCORE.arrived();
+			return true;
+		}
+		if (!Better.SFX.on()) {
+			if (!Elsewhere.sounds && id.equals(Assets.Sounds.FALLING) && where() == Score.Where.DUNGEON) SCORE.fell();
+			return false;
+		}
+		// What only we understand is about this screen. From another player's floor their sounds stay as they are.
+		if (Elsewhere.sounds) return ((String) id).startsWith(PUT_DOWN) || ((String) id).startsWith(CUE);
 		if (((String) id).startsWith(PUT_DOWN)) {
 			if (where() == Score.Where.DUNGEON) DROPS.dropped("drop_" + ((String) id).substring(PUT_DOWN.length()) + ".ogg");
 			return true;
@@ -157,12 +195,7 @@ public final class Soundtrack {
 			SPEAKERS.effect("search_noise.ogg", volume);
 			return true;
 		}
-		if (id.equals(Assets.Sounds.DESCEND)) {
-			// An ability of the Duelist uses the same sound; the mode is set only while a floor is being entered.
-			if (InterlevelScene.mode != InterlevelScene.Mode.DESCEND && InterlevelScene.mode != InterlevelScene.Mode.FALL) return false;
-			if (InterlevelScene.mode == InterlevelScene.Mode.DESCEND) SCORE.arrived();
-			return true;
-		}
+		if (id.equals(Assets.Sounds.DESCEND)) return InterlevelScene.mode == InterlevelScene.Mode.FALL; // the landing is heard instead
 		// Steps are played at full loudness; an item that lands in water or grass is not.
 		if (loudness == 1 && where() == Score.Where.DUNGEON) {
 			// These are heard by what happens on the floor instead, see floor(). A step on short grass stays as it was.
@@ -241,7 +274,7 @@ public final class Soundtrack {
 	}
 
 	/** A hero in sight reads a scroll. */
-	public static void reads() { if (on() && where() == Score.Where.DUNGEON) READING.reads(); }
+	public static void reads() { if (Better.SFX.on() && where() == Score.Where.DUNGEON) READING.reads(); }
 
 	private static void equipment() {
 		Hero h = Dungeon.hero;
@@ -253,22 +286,26 @@ public final class Soundtrack {
 		}
 	}
 
-	private static void silence() {
+	private static void silenceSounds() {
 		READING.clear();
 		DROPS.clear();
 		BLOWS.clear();
 		EXCHANGE.clear();
 		pickedUpLeft = bloomLeft = 0;
 		WORN.forget();
-		SCORE.clear();
 		STEPS.clear();
+	}
+
+	private static void silenceDrips() {
 		DRIPS.clear();
 		CAVE.clear();
 		SPEAKERS.quiet();
 	}
 
 	public static void close() {
-		silence();
+		silenceSounds();
+		silenceDrips();
+		SCORE.clear();
 		SPEAKERS.close();
 	}
 

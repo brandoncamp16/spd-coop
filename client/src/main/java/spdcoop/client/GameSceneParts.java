@@ -29,6 +29,7 @@ public final class GameSceneParts {
 		p.camera = PixelScene.uiCamera;
 		p.setPos(status.left() + 6, SPDSettings.interfaceSize() > 0 ? 6 : status.top() + 42);
 		scene.add(p);
+		LocalPlayers.mod.dungeon(scene);
 		TurnList.names = NetGame::nameOf;
 		TurnList.below = () -> p.bottom() + 4;
 	}

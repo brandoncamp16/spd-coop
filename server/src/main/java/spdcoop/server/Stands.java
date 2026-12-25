@@ -4,7 +4,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.watabou.utils.PathFinder;
@@ -64,8 +63,7 @@ public final class Stands {
 		standIn(Dungeon.hero);
 		for(Heap h:level.heaps.valueList()) if(h!=null) Stage.add(h);
 		for(Blob b:level.blobs.values()){
-			// BlobEmitter's constructor calls blob.use(this); it never emits without a window.
-			if(b!=null && b.emitter==null) new BlobEmitter(b);
+			if(b!=null && b.emitter==null) Stage.emit(b);
 		}
 	}
 

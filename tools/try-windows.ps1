@@ -2,6 +2,7 @@
 # usage: try-windows.ps1 -Game <folder of the official Windows game, or its jar>
 param([Parameter(Mandatory)][string]$Game)
 $ErrorActionPreference = 'Stop'
+$env:ALSOFT_DRIVERS = 'null' # nothing is heard, whatever the settings say
 $Game = (Resolve-Path $Game).Path
 $root = Split-Path $PSScriptRoot
 $out = "$root\run\player"

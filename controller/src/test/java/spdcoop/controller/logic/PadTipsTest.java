@@ -17,17 +17,34 @@ class PadTipsTest {
 
 	@Test
 	void selectSaysWhatItWouldDo() {
-		assertEquals("Interact", label(PadTips.list(Place.WALKING, false, false, null, PadTips.Pane.NONE), PadAction.SELECT));
-		assertEquals("Approach", label(PadTips.list(Place.WALKING, true, false, null, PadTips.Pane.NONE), PadAction.SELECT));
-		assertEquals("Attack", label(PadTips.list(Place.WALKING, true, true, null, PadTips.Pane.NONE), PadAction.SELECT));
-		assertEquals("Throw", label(PadTips.list(Place.AIMING, true, true, null, PadTips.Pane.NONE), PadAction.RANGED));
+		assertEquals("Interact", label(PadTips.list(Place.WALKING, false, false, null, false, false, PadTips.Pane.NONE), PadAction.SELECT));
+		assertEquals("Approach", label(PadTips.list(Place.WALKING, true, false, null, false, false, PadTips.Pane.NONE), PadAction.SELECT));
+		assertEquals("Attack", label(PadTips.list(Place.WALKING, true, true, null, false, false, PadTips.Pane.NONE), PadAction.SELECT));
+		assertEquals("Throw", label(PadTips.list(Place.AIMING, true, true, null, false, false, PadTips.Pane.NONE), PadAction.RANGED));
+	}
+
+	/** The classic controls say what they always did, whether an ability is ready or not. */
+	@Test
+	void classicButtonsDoOneThing() {
+		for (boolean ability : new boolean[] {true, false}) {
+			List<Tip> tips = PadTips.list(Place.WALKING, true, true, true, ability, false, PadTips.Pane.NONE);
+			assertEquals(List.of("Attack", "Attack", "Enemy", "Ranged, hold: Choose", "Heal, hold: Choose", "Quickslots", "Inventory, hold: Quick menu",
+					"Search", "Set manual", "Quick menu", "Hero", "Menu"), tips.stream().map(Tip::label).toList());
+		}
 	}
 
 	@Test
 	void theModeIsOnlyThereInRealTime() {
-		assertEquals(null, label(PadTips.list(Place.WALKING, false, false, null, PadTips.Pane.NONE), PadAction.MODE));
-		assertEquals("Set manual", label(PadTips.list(Place.WALKING, false, false, true, PadTips.Pane.NONE), PadAction.MODE));
-		assertEquals("Set auto", label(PadTips.list(Place.WALKING, false, false, false, PadTips.Pane.NONE), PadAction.MODE));
+		assertEquals(null, label(PadTips.list(Place.WALKING, false, false, null, false, false, PadTips.Pane.NONE), PadAction.MODE));
+		assertEquals("Menu, hold: Set manual", label(PadTips.list(Place.WALKING, false, false, true, false, true, PadTips.Pane.NONE), PadAction.PAUSE));
+		assertEquals("Menu, hold: Set auto", label(PadTips.list(Place.WALKING, false, false, false, false, true, PadTips.Pane.NONE), PadAction.PAUSE));
+		assertEquals("Menu", label(PadTips.list(Place.WALKING, false, false, null, false, true, PadTips.Pane.NONE), PadAction.PAUSE));
+	}
+
+	@Test
+	void anAbilityThatIsReadyIsNamedFirst() {
+		assertEquals("Ability", label(PadTips.list(Place.WALKING, false, false, true, true, true, PadTips.Pane.NONE), PadAction.MODE));
+		assertEquals("Ability", label(PadTips.list(Place.WALKING, false, false, null, true, true, PadTips.Pane.NONE), PadAction.MODE));
 	}
 
 	/** One button must not promise two things at once, whatever the controller. */
@@ -35,7 +52,7 @@ class PadTipsTest {
 	void noButtonIsShownTwice() {
 		for (Place p : Place.values()) for (boolean known : new boolean[] {true, false}) {
 			var seen = new HashSet<String>();
-			List<Tip> tips = PadTips.list(p, true, true, true, PadTips.Pane.NONE);
+			List<Tip> tips = PadTips.list(p, true, true, true, true, true, PadTips.Pane.NONE);
 			assertFalse(tips.isEmpty());
 			for (Tip t : tips) for (PadAction a : t.buttons()) {
 				List<String> in = a.defaults(known);
@@ -58,13 +75,13 @@ class PadTipsTest {
 	@Test
 	void theQuickslotButtonIsFadedForWhatCannotGoInOne() {
 		for (Place p : new Place[] {Place.PANE, Place.BAG}) for (boolean fits : new boolean[] {true, false}) {
-			List<Tip> tips = PadTips.list(p, false, false, true, new PadTips.Pane(false, true, false, fits, true));
+			List<Tip> tips = PadTips.list(p, false, false, true, false, true, new PadTips.Pane(false, true, false, fits, true));
 			assertEquals(!fits, tips.stream().filter(t -> t.buttons().contains(PadAction.QUICKSWAP)).findFirst().orElseThrow().off());
 		}
 	}
 
 	private static List<Tip> pane(boolean row, boolean item, boolean quick, boolean canWait) {
-		return PadTips.list(Place.PANE, false, false, true, new PadTips.Pane(row, item, quick, item, canWait));
+		return PadTips.list(Place.PANE, false, false, true, false, true, new PadTips.Pane(row, item, quick, item, canWait));
 	}
 
 	@Test

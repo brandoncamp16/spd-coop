@@ -1,5 +1,6 @@
 package spdcoop.server;
 
+import spdcoop.api.AttackMode;
 import spdcoop.realtime.Pace;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import spdcoop.api.Difficulty;
 import spdcoop.api.Thrown;
 import spdcoop.net.Codec;
@@ -121,6 +123,8 @@ public final class GameServer implements AutoCloseable {
 		Player helps;
 		/** What the player last asked for, or null. Carried out once the hero is free. */
 		Message wish;
+		/** An item to use, a friend to strike, or something else besides walking. It waits for the hero, and walking waits for it. */
+		Message order;
 		long heard;
 		/** What the player was last told they carry and are. */
 		String bag = "", self = "";
@@ -206,6 +210,8 @@ public final class GameServer implements AutoCloseable {
 	private final List<Hero> risen = new ArrayList<>();
 	/** Where the run is saved, or null when it is not. */
 	private final Path file;
+	/** The run is somebody's own that others have joined, or null. */
+	private final SoloRun solo;
 	private long time, savedAt;
 	/** When the next run starts because everyone has fallen, or 0. */
 	private long overAt;
@@ -213,6 +219,7 @@ public final class GameServer implements AutoCloseable {
 	private boolean won;
 	private boolean saveDue, saveFailed;
 	private int beats, failures;
+	private LongConsumer after = now -> { };
 	private volatile boolean stopped;
 
 	/** What the player of the hero with this number is called, or null when they are not in the dungeon now. */
@@ -228,7 +235,13 @@ public final class GameServer implements AutoCloseable {
 
 	/** The run is saved in {@code file}, and goes on from there if {@code resume} is set and there is one. */
 	public GameServer(int port, InetAddress address, String password, long seed, Path file, boolean resume) throws IOException {
+		this(port, address, password, seed, file, resume, null);
+	}
+
+	/** Goes on with {@code solo} instead, unless that is null, and keeps it up to date. */
+	public GameServer(int port, InetAddress address, String password, long seed, Path file, boolean resume, SoloRun solo) throws IOException {
 		this.file = file;
+		this.solo = solo;
 		Thrown.Party.names(this::nameOf);
 		this.password = password == null ? "" : password;
 		if (GamesInProgress.selectedClass == null) GamesInProgress.selectedClass = HeroClass.WARRIOR;
@@ -277,27 +290,27 @@ public final class GameServer implements AutoCloseable {
 			}
 		};
 		lobby = new Lobby(server, sink);
-		if (resume && file != null && Files.exists(file)) {
+		if (solo != null || resume && file != null && Files.exists(file)) {
 			List<Room> rooms = new ArrayList<>();
 			List<Seat> seats = new ArrayList<>();
-			RunSave.read(file, sink, rooms, seats);
+			if (solo != null) solo.read(file, sink, rooms, seats);
+			else RunSave.read(file, sink, rooms, seats);
 			lobby.resume(rooms);
 			for (Seat s : seats) away.put(Seat.key(s.name), s);
 		}
 		socket = new WsServer(port, address);
 		socket.start(arrivals::add);
 		GLog.update.add(log);
-		allInside = (h, row) -> {
+		allInside = (h, inside) -> {
 			Player p = player(h);
 			if (p == null) return true;
 			Lobby.Slot slot = lobby.slotOf(p.session);
 			if (slot == null) return true;
-			int width = Dungeon.level.width();
 			for (Hero other : slot.heroes()) {
 				if (other == h) continue;
 				Player o = player(other);
 				if (o == null || !other.isAlive() || o.down || o.afk) continue;
-				if (other.pos / width <= row) return false;
+				if (!inside.test(other.pos)) return false;
 			}
 			return true;
 		};
@@ -352,7 +365,9 @@ public final class GameServer implements AutoCloseable {
 		long step = (long) (RealTime.DT * 1e9);
 		long next = System.nanoTime();
 		while (!stopped) {
-			beat(System.currentTimeMillis());
+			long now = System.currentTimeMillis();
+			beat(now);
+			after.accept(now);
 			next += step;
 			long wait = next - System.nanoTime();
 			if (wait < -5 * step) next = System.nanoTime();
@@ -366,6 +381,9 @@ public final class GameServer implements AutoCloseable {
 		}
 		close();
 	}
+
+	/** Has this called with the time after every beat, on the same thread. */
+	public void after(LongConsumer what) { after = what; }
 
 	/** Asks {@link #run} to end. Safe from any thread. */
 	public void stop() { stopped = true; }
@@ -580,6 +598,7 @@ public final class GameServer implements AutoCloseable {
 		if (seat.owner.isEmpty()) seat.owner = Seat.print(g.token);
 		Player p = new Player(s, seat, now);
 		players.put(s, p);
+		if (solo != null) solo.begin();
 		tell(name + " is in the dungeon" + (back ? " again." : "."));
 		if (saveFailed) say(p, GLog.WARNING + NOT_SAVED);
 		send(s, new Messages.Welcome(s.id(), Protocol.VERSION, p.hero.id()));
@@ -603,7 +622,7 @@ public final class GameServer implements AutoCloseable {
 	}
 
 	/** Everyone who takes up a place, in the dungeon or in the lobby. */
-	private int count() { return lobby.playerCount() + guests.size(); }
+	public int count() { return lobby.playerCount() + guests.size(); }
 
 	private Guest guest(String name) {
 		for (Guest g : guests) if (Seat.key(g.session.name()).equals(Seat.key(name))) return g;
@@ -709,7 +728,7 @@ public final class GameServer implements AutoCloseable {
 
 	/** The window starts over with a new floor, and has to be told everything again. */
 	private static void startOver(Player p) {
-		p.wish = null;
+		p.wish = p.order = null;
 		p.away = true;
 		p.bag = p.self = "";
 	}
@@ -734,7 +753,7 @@ public final class GameServer implements AutoCloseable {
 			Player p = player(h);
 			if (p == null) return;
 			p.down = p.dying = true;
-			p.wish = null;
+			p.wish = p.order = null;
 			Reviving.fall(h);
 		}
 
@@ -748,7 +767,7 @@ public final class GameServer implements AutoCloseable {
 	 *  of the floor is past the door's row. A hero nobody knows, one already down, or one not on
 	 *  this floor never holds it, so a fight can never be stalled by someone who cannot join.
 	 *  Set in the constructor, once the lobby exists. */
-	private final java.util.function.BiPredicate<Hero, Integer> allInside;
+	private final java.util.function.BiPredicate<Hero, java.util.function.IntPredicate> allInside;
 
 	/** The hero lies there now. Call it on their floor. */
 	private void fall(Player p) {
@@ -756,7 +775,7 @@ public final class GameServer implements AutoCloseable {
 		questions.close(p.hero);
 		p.down = true;
 		p.dying = false;
-		p.wish = null;
+		p.wish = p.order = null;
 		p.helps = null;
 		p.riseAt = 0;
 		p.alone = !boss && p.seat.respawns < Seat.RESPAWNS;
@@ -797,7 +816,7 @@ public final class GameServer implements AutoCloseable {
 	/** Helps up the friend this player went to, once they stand on them. */
 	private void help(Player p, long now) {
 		Player friend = p.helps;
-		if (friend == null || !p.hero.ready || p.hero.curAction != null || p.wish != null) return;
+		if (friend == null || !p.hero.ready || p.hero.curAction != null || p.wish != null || p.order != null) return;
 		p.helps = null; // there, or stopped on the way
 		Lobby.Slot slot = lobby.slotOf(p.session);
 		if (!friend.down || friend.dying || lobby.slotOf(friend.session) != slot || friend.hero.pos != p.hero.pos) return;
@@ -811,6 +830,12 @@ public final class GameServer implements AutoCloseable {
 		raise(friend, slot, Room.Rise.HELPED, now);
 	}
 
+	/** Gets this player up where they lie, if they have fallen, as a friend would. Call it between two beats. */
+	public void help(String name) {
+		Player p = playing(name);
+		if (p != null && p.down && !p.dying) raise(p, lobby.slotOf(p.session), Room.Rise.HELPED, time);
+	}
+
 	private void raise(Player p, Lobby.Slot slot, Room.Rise how, long now) {
 		questions.forget(p.hero);
 		p.down = p.dying = false;
@@ -820,13 +845,14 @@ public final class GameServer implements AutoCloseable {
 		boolean leaves = how == Room.Rise.ANKH || how == Room.Rise.STAIRS && !easy;
 		try {
 			boolean out = false;
-			for (Room r : lobby.rooms()) out |= r.dropPack(p.hero, leaves);
+			for (Room r : lobby.rooms()) out |= r.holdsPack(p.hero);
 			Backpack pack = slot.room().raise(p.hero, how, easy, out, new Backpack(p.hero, p.seat.name));
 			broadcasters.get(slot.room()).forget(p.hero.id());
 			startOver(p);
 			show(p.session, slot, now);
 			send(p.session, new Messages.Respawn(0));
-			say(p, GLog.POSITIVE + "You are back on your feet." + (pack == null ? "" : " The rest of your things are in your backpack, where you fell."));
+			say(p, GLog.POSITIVE + "You are back on your feet." + (pack != null ? " The rest of your things are in your backpack, where you fell."
+					: leaves ? " The rest of your things are still in your backpack, where it was." : ""));
 		} catch (RuntimeException e) {
 			failures++;
 			Game.reportException(e);
@@ -970,7 +996,7 @@ public final class GameServer implements AutoCloseable {
 	private void save() {
 		savedAt = time;
 		saveDue = false;
-		if (file == null || overAt > 0) return;
+		if (file == null || overAt > 0 || solo != null && !solo.begun()) return;
 		List<Seat> seats = new ArrayList<>(away.values());
 		for (Player p : players.values()) {
 			where(p);
@@ -979,6 +1005,7 @@ public final class GameServer implements AutoCloseable {
 		if (seats.isEmpty()) return;
 		try {
 			RunSave.write(file, lobby.rooms(), seats);
+			if (solo != null) solo.write(lobby.rooms(), seats);
 			saveFailed = false;
 		} catch (IOException | RuntimeException e) {
 			Game.reportException(e);
@@ -992,6 +1019,7 @@ public final class GameServer implements AutoCloseable {
 		if (file == null) return;
 		try {
 			Files.deleteIfExists(file);
+			if (solo != null) solo.forget();
 		} catch (IOException e) {
 			Game.reportException(e);
 		}
@@ -1103,7 +1131,9 @@ public final class GameServer implements AutoCloseable {
 		} else if (m instanceof Messages.Order x && x.what() == Messages.Order.ARRIVED) {
 			p.away = false;
 		} else if (m instanceof Messages.UseItem || m instanceof Messages.Order o && o.what() != Messages.Order.TALENT) {
-			p.wish = m;
+			// A held stick asks for a step many times a second, which must not take its place.
+			p.order = m;
+			p.wish = null;
 		} else if (m instanceof Messages.Order x) {
 			Orders.talent(h, x.name());
 		} else if (m instanceof Messages.Slot x) {
@@ -1114,7 +1144,9 @@ public final class GameServer implements AutoCloseable {
 			in.held = x.pressed();
 			if (x.pressed()) r.spdcoop$presses().press(RealTime.world(), r.spdcoop$tapped());
 		} else if (m instanceof Messages.Target x) {
-			r.spdcoop$tapped(Actor.findById(x.actorId()) instanceof Mob ? x.actorId() : -1);
+			Actor at = Actor.findById(x.actorId());
+			if (at instanceof Hero friend && friend != h) p.order = x;
+			else r.spdcoop$tapped(at instanceof Mob ? x.actorId() : -1);
 		} else if (m instanceof Messages.Mode x) {
 			in.mode = x.mode();
 		}
@@ -1151,20 +1183,25 @@ public final class GameServer implements AutoCloseable {
 	/** Starts what the player asked for, as soon as the hero can do something new. */
 	private void act(Player p) {
 		Hero h = p.hero;
-		if (p.wish == null) return;
+		if (p.wish == null && p.order == null) return;
 		if (!h.isAlive()) {
-			p.wish = null;
+			p.wish = p.order = null;
 			return;
 		}
-		if (!h.ready && !(p.wish instanceof Messages.Act && NextInput.open(h))) {
+		if (!h.ready && !(p.order == null && NextInput.open(h))) {
 			// Busy with an earlier order: finish the current step of it, then take this one.
 			NextInput.drop(h);
 			if (h.curAction != null) h.interrupt();
 			return;
 		}
-		Message wish = p.wish;
-		p.wish = null;
+		Message wish = p.order != null ? p.order : p.wish;
+		if (p.order != null) p.order = null;
+		else p.wish = null;
 		p.helps = null;
+		if (wish instanceof Messages.Target x) {
+			strike(p, x.actorId());
+			return;
+		}
 		if (wish instanceof Messages.UseItem x) {
 			questions.cancel(h);
 			Orders.use(h, x);
@@ -1193,6 +1230,21 @@ public final class GameServer implements AutoCloseable {
 		}
 		// In the middle of a step this takes the place of what was to come after it.
 		if (h.handle(cell)) NextInput.begin(h);
+	}
+
+	/** Hits a friend. Only ever because the player picked them by hand, and only with attacks by hand. */
+	private void strike(Player p, int id) {
+		Hero h = p.hero;
+		if (p.afk) {
+			back(p);
+			return;
+		}
+		if (((RtHero) h).spdcoop$input().mode != AttackMode.MANUAL || !(Actor.findById(id) instanceof Hero friend)) return;
+		Player other = player(friend);
+		if (other == null || other.down || other.afk || !friend.isAlive() || !h.canAttack(friend)) return;
+		h.curAction = new HeroAction.Attack(friend);
+		h.lastAction = null;
+		NextInput.begin(h);
 	}
 
 	private void report(Lobby.Slot slot) {

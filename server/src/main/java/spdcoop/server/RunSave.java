@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -94,7 +95,7 @@ public final class RunSave {
 		Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
 	}
 
-	private static Room at(List<Room> rooms, Hero h) {
+	static Room at(List<Room> rooms, Hero h) {
 		for (Room r : rooms) if (r.heroes().contains(h)) return r;
 		return null;
 	}
@@ -109,17 +110,53 @@ public final class RunSave {
 				float now = in.readFloat();
 				rooms.add(Room.restore(depth, branch, now, part(in), sink));
 			}
-			for (int n = in.readInt(); n > 0; n--) {
-				Bundle b = Saves.read(part(in));
-				Seat s = new Seat(b.getString(NAME), HeroClass.valueOf(b.getString(CLASS)), Room.unpack(b));
-				s.respawns = b.getInt(RESPAWNS);
-				s.depth = b.getInt(DEPTH);
-				s.branch = b.getInt(BRANCH);
-				if (b.contains(OWNER)) s.owner = b.getString(OWNER); // older saves have none
-				seats.add(s);
-			}
+			seats(in, seats);
 		} catch (RuntimeException e) {
 			throw new IOException("The saved game is damaged", e);
+		}
+	}
+
+	private static void seats(DataInputStream in, List<Seat> seats) throws IOException {
+		for (int n = in.readInt(); n > 0; n--) {
+			Bundle b = Saves.read(part(in));
+			Seat s = new Seat(b.getString(NAME), HeroClass.valueOf(b.getString(CLASS)), Room.unpack(b));
+			s.respawns = b.getInt(RESPAWNS);
+			s.depth = b.getInt(DEPTH);
+			s.branch = b.getInt(BRANCH);
+			if (b.contains(OWNER)) s.owner = b.getString(OWNER); // older saves have none
+			seats.add(s);
+		}
+	}
+
+	/** The seed of the dungeon saved here, or 0 if there is none that can be read. */
+	public static long seed(Path file) {
+		if (!Files.isRegularFile(file)) return 0;
+		try (DataInputStream in = open(file)) {
+			in.readUTF();
+			return Saves.read(part(in)).getLong("seed");
+		} catch (IOException | RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** Only the heroes, and only if they were in the dungeon with this seed. */
+	static List<Seat> seats(Path file, long seed) {
+		List<Seat> out = new ArrayList<>();
+		if (!Files.isRegularFile(file)) return out;
+		try (DataInputStream in = open(file)) {
+			in.readUTF();
+			if (Saves.read(part(in)).getLong("seed") != seed) return out;
+			for (int n = in.readInt(); n > 0; n--) {
+				in.readInt();
+				in.readInt();
+				in.readFloat();
+				part(in);
+			}
+			seats(in, out);
+			return out;
+		} catch (IOException | RuntimeException e) {
+			Game.reportException(e); // the run itself is fine without them
+			return new ArrayList<>();
 		}
 	}
 
@@ -137,7 +174,7 @@ public final class RunSave {
 	}
 
 	/** What all floors share, as the game's own save code sees it: seed, labels, quests, drops, statistics. */
-	private static Bundle shared() throws IOException {
+	static Bundle shared() throws IOException {
 		Hero hero = Dungeon.hero;
 		QuickSlot slots = Dungeon.quickslot;
 		// That code also wants a hero. The real ones are saved by themselves.
@@ -154,7 +191,7 @@ public final class RunSave {
 		}
 	}
 
-	private static void shared(Bundle b) throws IOException {
+	static void shared(Bundle b) throws IOException {
 		try {
 			FileUtils.bundleToFile(GamesInProgress.gameFile(SCRATCH), b);
 			Dungeon.loadGame(SCRATCH, true);

@@ -10,6 +10,7 @@ import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 import java.util.List;
 import java.util.Locale;
+import spdcoop.api.MainButton;
 import spdcoop.base.ui.Heading;
 import spdcoop.base.ui.Rows;
 import spdcoop.net.Messages;
@@ -19,7 +20,7 @@ import spdcoop.server.Lobby;
  * Who is there, and a word with them, before the player goes down into the dungeon. With nobody down there yet
  * everyone waits here until they are ready, and the first player starts the game for all.
  */
-final class WndLobby extends Window {
+public final class WndLobby extends Window {
 	private static final int ROW = 17, KICK = 28, CHAT = 50, MORE_LINES = 3, BUTTON = 16, LEAVE = 70, GREY = 0xB0B0A4, GREEN = 0x44FF44;
 	private final int wide = Rows.window();
 	private final float top, countTop;
@@ -35,6 +36,14 @@ final class WndLobby extends Window {
 	private Messages.Party shown;
 	/** Whether the player may start the game, and whether they have said that they are ready. */
 	private boolean first, ready;
+
+	/** What a controller is on when the window opens. */
+	private static class Enter extends RedButton implements MainButton {
+		Enter() { super("Enter The Dungeon", 6); }
+	}
+
+	/** For when the screen makes its windows anew, as its size has changed. */
+	public WndLobby() { this(Arrival.open()); }
 
 	WndLobby(Arrival arrival) {
 		this.arrival = arrival;
@@ -52,7 +61,7 @@ final class WndLobby extends Window {
 		add(rows);
 		add(heading);
 		add(chat = new ChatPane(said -> arrival.send(new Messages.Chat(said)), null));
-		enter = new RedButton("Enter The Dungeon", 6) {
+		enter = new Enter() {
 			@Override protected void onClick() {
 				enable(false);
 				if (!shown.waiting()) arrival.enter();
@@ -147,6 +156,8 @@ final class WndLobby extends Window {
 		super.update();
 		if (arrival.update()) WndConnecting.failed(this, arrival);
 		else if (arrival.party() != shown) show(arrival.party());
+		// Whoever has just picked up a controller wants to play, not to wait.
+		if (LocalPlayers.mod.hurries() && !shown.waiting()) arrival.enter();
 	}
 
 	@Override

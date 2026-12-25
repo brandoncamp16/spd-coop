@@ -317,7 +317,7 @@ public final class Codec {
         if (v > 2) {
             throw new ProtocolException("rule 7: mode above 2");
         }
-        return v == 0 ? AttackMode.AUTO : (v == 1 ? AttackMode.MANUAL : AttackMode.OFF);
+        return v == 0 ? AttackMode.AUTO : AttackMode.MANUAL; // 2 was Off, which older versions still have
     }
 
     private static int order(int v) {

@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "spdcoop-shopkeeper",
   "version": "${version}",
-  "name": "spd-coop killable shopkeeper",
+  "name": "Killable Shopkeeper",
   "description": "Shopkeepers throw monsters out of the shop, and can be fought. One fights with the best stats and spells of his region; beat him and his stock is free.",
   "license": "GPL-3.0-or-later",
   "mixins": ["spdcoop-shopkeeper.mixins.json"],
-  "depends": { "shatteredpd": "4.0.4", "spdcoop-base": "*" }
+  "depends": { "shatteredpd": "4.0.4", "spdcoop-base": "*" },
+  "entrypoints": { "spdcoop-tutorial": ["spdcoop.shopkeeper.ShopkeeperTutorial"] }
 }

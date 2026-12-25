@@ -7,6 +7,7 @@
 # Pictures go to run/two/, each window's output to run/two/<window>/logs/latest.log.
 param([Parameter(Mandatory)][string]$Game, [Parameter(Mandatory)][string]$Steps)
 $ErrorActionPreference = 'Stop'
+$env:ALSOFT_DRIVERS = 'null' # nothing is heard, whatever the settings say
 $Game = (Resolve-Path $Game).Path
 $root = Split-Path $PSScriptRoot
 $out = "$root\run\two"
@@ -54,7 +55,7 @@ function Start-Window([string]$Id, [string]$Name, [string]$Class) {
     $save = "$env:APPDATA\.spdcoop\spd-coop-test-$Id"
     New-Item -ItemType Directory -Force $save | Out-Null
     $xml = "<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<!DOCTYPE properties SYSTEM `"http://java.sun.com/dtd/properties.dtd`">`n<properties>`n"
-    $set = @{ version = '937'; intro = 'false'; fullscreen = 'false'; spdcoop_name = $Name; spdcoop_class = $Class; spdcoop_attack_mode = 'AUTO'; spdcoop_port = '25599'; spdcoop_address = 'localhost:25599'; music = 'false'; sound = 'false' }
+    $set = @{ version = '937'; intro = 'false'; fullscreen = 'false'; spdcoop_name = $Name; spdcoop_class = $Class; spdcoop_attack_mode = 'AUTO'; spdcoop_tutorial_topics = 'realtime|controller|controller-pad|coop'; spdcoop_tips = 'false'; spdcoop_port = '25599'; spdcoop_address = 'localhost:25599'; music = 'false'; sound = 'false' }
     foreach ($k in $set.Keys) { $xml += "<entry key=`"$k`">$($set[$k])</entry>`n" }
     [IO.File]::WriteAllText("$save\settings.xml", $xml + "</properties>`n")
     $i = New-Object Diagnostics.ProcessStartInfo $java, "-Dspdcoop.profile=test-$Id -cp lib\* spdcoop.loader.Main --game `"$Game`""

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "spdcoop-net",
   "version": "${version}",
-  "name": "spd-coop net",
+  "name": "Co-op Network",
   "description": "Multiplayer message types and codec. A library mod: it changes nothing by itself.",
   "license": "GPL-3.0-or-later"
 }

@@ -78,7 +78,8 @@ abstract class TitleSceneMixin extends PixelScene {
 
 		float right = spdcoop$versionX + version.width();
 		float top = spdcoop$versionY + version.height() - LINE;
-		ModsButton count = new ModsButton(mods.size() == 1 ? "1 Mod Installed" : mods.size() + " Mods Installed");
+		long off = mods.stream().filter(e -> !e.needs.isEmpty()).count();
+		ModsButton count = new ModsButton((mods.size() == 1 ? "1 Mod Installed" : mods.size() + " Mods Installed") + (off > 0 ? ", " + off + " Off" : ""));
 		count.setRect(right - count.textWidth() - ModsButton.AROUND, top - 1, count.textWidth() + 2 * ModsButton.AROUND, count.textHeight() + 1 + ModsButton.AROUND);
 		add(count);
 		spdcoop$installed = count;

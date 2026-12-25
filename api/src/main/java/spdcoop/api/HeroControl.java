@@ -38,12 +38,21 @@ public interface HeroControl {
 	/** False while an item is aimed that is not meant for enemies. */
 	default boolean locksOn() { return true; }
 
+	/** Uses the {@link ClassItem}, or takes it in hand if it has to be aimed. False if there is none. */
+	default boolean classItem() { return false; }
+
 	void attackMode(AttackMode mode);
 
 	AttackMode attackMode();
 
 	/** True while the real-time clock runs (on a floor, with real time switched on). */
 	boolean realTime();
+
+	/** Whether the view of another player is on the screen. */
+	default boolean watching() { return false; }
+
+	/** Goes to the view of the next player, or of the one before. */
+	default void watchNext(int dir) {}
 
 	/** Whether the Wait button does anything now. */
 	default boolean canWait() { return true; }

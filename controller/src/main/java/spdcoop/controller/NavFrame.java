@@ -1,16 +1,13 @@
 package spdcoop.controller;
 
-import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Camera;
 import com.watabou.noosa.Group;
 import spdcoop.controller.logic.HighlightNav;
 
-/** A frame of four 1 px blocks around where the controller is: yellow, or green while it holds a slider. */
+/** Corners around where the controller or the mouse is in a window or on a screen: white, or green while a slider is held. */
 final class NavFrame {
-	private static final int COLOUR = 0xFFFFDD44, HOLDING = 0xFF44FF66;
-
 	private final Group parent;
-	private final ColorBlock[] blocks = new ColorBlock[4];
-	private Group layer;
+	private Corners corners;
 	private boolean held;
 
 	NavFrame(Group parent) {
@@ -18,35 +15,22 @@ final class NavFrame {
 	}
 
 	void hide() {
-		if (layer != null) layer.visible = false;
+		if (corners != null) corners.visible = false;
 	}
 
-	void show(HighlightNav.Box at, boolean holding) {
-		if (layer == null || layer.parent == null) {
-			// one child group, added once: windows opened later are members after it, so they
-			// draw over the frame and a stale menu frame can never sit on top of an open window
-			layer = new Group();
-			parent.add(layer);
+	/** @param camera what the box is measured by */
+	void show(HighlightNav.Box at, Camera camera, boolean holding) {
+		if (corners == null || corners.parent == null) {
+			// added once: windows opened later are members after it, so they
+			// draw over it and a stale one can never sit on top of an open window
+			corners = new Corners();
+			held = false;
+			parent.addToFront(corners);
 		}
-		layer.visible = true;
-		for (int i = 0; i < 4; i++) {
-			if (blocks[i] == null) {
-				blocks[i] = new ColorBlock(1, 1, COLOUR);
-				layer.add(blocks[i]);
-			}
-			if (held != holding) blocks[i].color(holding ? HOLDING : COLOUR);
-		}
+		corners.visible = true;
+		corners.camera = camera;
+		if (held != holding) corners.color(holding ? Corners.GREEN : Corners.WHITE);
 		held = holding;
-		float x = at.x() - 1, y = at.y() - 1, w = at.w() + 2, h = at.h() + 2;
-		place(blocks[0], x, y, w, 1);
-		place(blocks[1], x, y + h - 1, w, 1);
-		place(blocks[2], x, y, 1, h);
-		place(blocks[3], x + w - 1, y, 1, h);
-	}
-
-	private static void place(ColorBlock b, float x, float y, float w, float h) {
-		b.x = x;
-		b.y = y;
-		b.size(w, h);
+		corners.around(at.x(), at.y(), at.x() + at.w(), at.y() + at.h());
 	}
 }

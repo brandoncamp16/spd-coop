@@ -3,11 +3,12 @@
   "minVersion": "0.8.7",
   "package": "spdcoop.base.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["HeroClassMixin", "IntroMixin", "EntranceDoorsMixin"],
+  "mixins": ["HeroClassMixin", "IntroMixin", "EntranceDoorsMixin", "NoTraceMixin", "PracticeRulesMixin", "PracticeHeroMixin", "PracticeBadgesMixin"],
   "client": [
-    "DesktopLauncherMixin", "LostSlotsMixin", "BackArrowMixin", "OldTutorialMixin", "ChromeMixin", "IconTabMixin", "LabeledTabMixin",
+    "DesktopLauncherMixin", "LostSlotsMixin", "PixelScaleMixin", "BackArrowMixin", "OldTutorialMixin", "ChromeMixin", "IconTabMixin", "LabeledTabMixin",
     "TabAccess", "OptionSliderAccess", "VolumeMixin", "DisplayTabMixin", "UiTabMixin", "RefillMixin", "RefillTabMixin",
-    "InputTabMixin", "DataTabMixin", "AudioTabMixin", "WndSettingsMixin"
+    "InputTabMixin", "DataTabMixin", "AudioTabMixin", "WndSettingsMixin",
+    "InventoryOpenAccess", "InventoryClosedMixin", "PracticeSceneMixin", "PracticeWayMixin", "PracticeMenuMixin", "TutorialOfferMixin", "GuideTabMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

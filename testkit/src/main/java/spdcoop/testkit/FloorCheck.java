@@ -4,6 +4,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfAwareness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WellWater;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeroDisguise;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
@@ -17,12 +20,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.watabou.utils.PathFinder;
 import java.io.IOException;
@@ -92,6 +97,45 @@ final class FloorCheck {
 		return c;
 	}
 
+	/** Wells take what is thrown in and whoever steps in, and are dry afterwards. */
+	private void wells(NetCheck.Client a, Hero h) throws Exception {
+		Level l = room.level();
+		String wrong = "";
+		int home = h.pos;
+		for (Class<? extends WellWater> kind : List.of(WaterOfAwareness.class, WaterOfHealth.class)) for (boolean thrown : new boolean[] {true, false}) {
+			int cell = spots(1).get(0);
+			Sword sword = new Sword();
+			sword.cursed = true;
+			room.withGlobals(() -> {
+				Level.set(cell, Terrain.WELL);
+				GameScene.add(Blob.seed(cell, 1, kind));
+			});
+			until(10, () -> false);
+			String error = null;
+			try {
+				room.withHero(h, () -> {
+					if (thrown) l.drop(sword, cell);
+					else {
+						h.pos = cell;
+						l.occupyCell(h);
+					}
+				});
+			} catch (RuntimeException e) {
+				error = e.toString();
+			}
+			until(20, () -> false);
+			boolean took = !thrown || (kind == WaterOfAwareness.class ? sword.isIdentified() : !sword.cursed);
+			if (error != null || !took || l.map[cell] != Terrain.EMPTY_WELL || a.conn.closed()) wrong += kind.getSimpleName() + (thrown ? " sword" : " hero") + " took " + took + ", dry " + (l.map[cell] == Terrain.EMPTY_WELL) + " " + error + "; ";
+			room.withHero(h, () -> {
+				if (l.heaps.get(cell) != null) l.heaps.get(cell).destroy();
+				h.pos = home;
+				com.shatteredpixel.shatteredpixeldungeon.Dungeon.observe();
+			});
+			until(10, () -> false);
+		}
+		same("wells work for heroes and for what is thrown in", wrong.isEmpty(), wrong);
+	}
+
 	private void play() throws Exception {
 		NetCheck.Client a = join("ann", "WARRIOR");
 		// The very beat that lets ann in: what happens before the next one must reach her as well.
@@ -127,6 +171,8 @@ final class FloorCheck {
 			shut = until(2000, () -> a.level.map[door[0]] == Terrain.DOOR);
 		}
 		same("doors open and shut in every window", open && shut, "door " + Arrays.toString(door) + ", opened " + open + ", shut " + shut);
+
+		wells(a, ha);
 
 		List<Integer> at = spots(12);
 		int trap = at.get(0), plant = at.get(1), heap = at.get(2);

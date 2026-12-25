@@ -83,14 +83,15 @@ the Imp), mask and crown drops and boss scaling; rankings and badges for a run w
 
 | Module | What is in it | State |
 |---|---|---|
-| `loader/` | Finds and checks the game, teaches Fabric Loader to start it, and runs the games of a dedicated server (`Dedicated`) | Done |
+| `loader/` | Finds and checks the game, teaches Fabric Loader to start it, leaves out mods whose requirements are missing (`Requirements`), and runs the games of a dedicated server (`Dedicated`) | Done |
 | `api/` | Interfaces shared by the mods, incl. `HeroControl`; browser-safe | Done; grows with parts 3–4 |
 | `dropamount/` | Dropping a stack asks how many. `DropAmount.drop` needs no window, for the server to call. Checked headless in `DropCheck` | Rules done; the window has not been seen on screen, and the protocol has no drop message yet |
 | `base/` | Keeps modded saves apart from the original's | Done (phase 0) |
 | `realtime/` | The 40-steps-a-second clock, walking, attack modes | Done (phases 1–2) |
 | `controller/` | SDL 3 input, a button map the player can change, quickslots, bags, pad-only menus and windows | Done, not tried with a real controller yet. Since then button hints at the bottom of the screen and a wheel in place of the quickslots |
 | `shopkeeper/` | Shopkeepers throw monsters out of the shop, and can be fought: stats and spells drawn from the region's own creatures. Checked headless in `ShopkeeperCheck` | Rules done; the menu button, sprites and spell effects have not been watched in a window |
-| `soundtrack/` | "Better soundtrack" in the settings Audio tab, off by default. `Score` decides what plays, `BossWatch` follows a boss from what the window sees, `Speakers` plays several recordings at once | Rules unit-tested; not yet heard in the game |
+| `splitscreen/` | Further players on this computer: their windows in one, their controllers, names and characters. Fills in the co-op mod's `LocalPlayers` | Done, not tried with real controllers |
+| `soundtrack/` | The Enhanced Audio mod: better sounds, ambience and music, each with its own switch in the settings Audio tab, off by default. `Score` decides what plays, `BossWatch` follows a boss from what the window sees, `Speakers` plays several recordings at once | Rules unit-tested; not yet heard in the game |
 | `quickslots/` | Up to twelve quickslots, stacked or in one long row, six to begin with; a mod of its own; the host needs it too | Done, not tried with a real controller |
 | `net/` | Protocol 7, message records, wire codec, WebSocket frame layer and handshake, delta payloads; browser-safe | Done for phase 5 |
 | `server/` | Room runtime, WebSocket transport (`ws/`), `Session`, `Lobby`, `GameServer`, `ServerMain`, the operator's `Console` and `Bans`, the no-window patches (`headless/`) | Done for phase 5, without playable monsters |

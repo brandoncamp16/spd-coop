@@ -30,6 +30,10 @@ abstract class GameSceneMixin extends PixelScene {
 		NetGame.sceneReady();
 	}
 
+	/** The game shows this whenever the dungeon screen is made with a fallen hero in it. Here they get up again, or the host says that the run is over. */
+	@Inject(method = "gameOver", at = @At("HEAD"), cancellable = true)
+	private static void spdcoop$notOver(CallbackInfo ci) { if (NetGame.active()) ci.cancel(); }
+
 	@Inject(method = "destroy", at = @At("HEAD"))
 	private void spdcoop$gone(CallbackInfo ci) { GameSceneParts.layers(null, null); }
 }

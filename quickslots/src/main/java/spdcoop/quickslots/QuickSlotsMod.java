@@ -10,9 +10,8 @@ import net.fabricmc.api.ModInitializer;
 
 /**
  * Makes room for twice the quickslots. The player says how many of the extra ones the toolbar shows, none to begin with. The size is raised here, before
- * any class that makes arrays of that size loads, and the extra six get keys 7, 8, 9 and 0, which the
- * game leaves free. Slots 11 and 12 have no key by default, because the game zooms with - and =; they
- * can be given one in Key Bindings.
+ * any class that makes arrays of that size loads, and the extra six get the keys 7, 8, 9, 0, - and =. The game
+ * zooms with the last two, so that moves to [ and ], and to - and + on the number pad.
  */
 public final class QuickSlotsMod implements ModInitializer {
 
@@ -36,6 +35,12 @@ public final class QuickSlotsMod implements ModInitializer {
 			map.put(Input.Keys.NUM_8, EXTRA[1]);
 			map.put(Input.Keys.NUM_9, EXTRA[2]);
 			map.put(Input.Keys.NUM_0, EXTRA[3]);
+			map.put(Input.Keys.MINUS, EXTRA[4]);
+			map.put(Input.Keys.EQUALS, EXTRA[5]);
+			map.put(Input.Keys.LEFT_BRACKET, SPDAction.ZOOM_OUT);
+			map.put(Input.Keys.RIGHT_BRACKET, SPDAction.ZOOM_IN);
+			map.put(Input.Keys.NUMPAD_SUBTRACT, SPDAction.ZOOM_OUT);
+			map.put(Input.Keys.NUMPAD_ADD, SPDAction.ZOOM_IN);
 		} catch (ReflectiveOperationException e) {
 			// No default keys then; the slots can still be given one in Key Bindings.
 		}

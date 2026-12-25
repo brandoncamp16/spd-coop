@@ -17,7 +17,7 @@ import com.watabou.noosa.NinePatch;
 import java.util.Objects;
 import spdcoop.realtime.mixin.QuickSlotButtonAccess;
 
-/** A box by the hero's portrait with the item that a button takes next, and how many there are. */
+/** A box between the hero's portrait and the quickslots with the item that a button takes next, and how many there are. */
 abstract class QuickBox extends Button {
 	private static final float WIDTH = 22, HEIGHT = 17, FADED = 0.4f, GAP = 2;
 	private static final int BOXES = 2;
@@ -38,7 +38,7 @@ abstract class QuickBox extends Button {
 
 	/**
 	 * @param pane the inventory at the bottom, or null on the smaller screens
-	 * @param place 0 for the one next to the portrait, 1 for the one after that
+	 * @param place 0 for the one next to the portrait, 1 for the one next to the quickslots
 	 * @param none shown while there is no item
 	 */
 	QuickBox(StatusPane status, InventoryPane pane, int place, Image none) {
@@ -46,6 +46,7 @@ abstract class QuickBox extends Button {
 		this.pane = pane;
 		this.place = place;
 		add(this.none = none);
+		none.alpha(FADED); // an item is as solid as in a quickslot
 	}
 
 	@Override
@@ -78,8 +79,6 @@ abstract class QuickBox extends Button {
 
 	/** What the button takes next, or null. */
 	abstract Item next(Hero h);
-	/** Whether pressing it would do any good now. */
-	abstract boolean useful(Hero h, Item item);
 	/** Colours the box itself. */
 	void paint(Hero h, NinePatch back) {}
 
@@ -103,16 +102,15 @@ abstract class QuickBox extends Button {
 			count.text(text);
 			layout();
 		}
-		float solid = now == null || !useful(h, now) ? FADED : 1;
-		sprite.alpha(solid);
-		none.alpha(solid);
-		count.alpha(solid);
 		paint(h, back);
 	}
 
 	final Item shown() { return shown; }
 
-	/** Right of the portrait's bars, or over their end when the quickslots or the inventory need that room. */
+	/**
+	 * One right of the portrait's bars and one left of the quickslots, as their buttons are on a controller. Both are over
+	 * the end of the bars when there is no room for that, and by the portrait on the smaller screens.
+	 */
 	private void place() {
 		float left, top, step = WIDTH + GAP;
 		boolean up = false;
@@ -122,10 +120,18 @@ abstract class QuickBox extends Button {
 		} else {
 			left = status.left() + 162 + place * step;
 			top = status.top() + 39 - HEIGHT;
+			QuickSlotButton first = firstSlot();
 			if (status.left() + 162 + BOXES * step - GAP > freeUntil()) { // both go up there, to stay next to each other
 				left -= BOXES * step;
 				top = status.top() - HEIGHT - 1;
 				up = true;
+				// A second row of quickslots can reach over the bars on a narrow screen.
+				if (first != null && first.top() < top + HEIGHT) left = Math.min(left, first.left() - (BOXES - place) * step);
+			} else if (place == 1) {
+				if (first != null) { // it goes up with them when the inventory opens
+					left = first.left() - GAP - WIDTH;
+					top = first.bottom() - HEIGHT;
+				}
 			}
 		}
 		if (place == 0) beside = up ? left : Float.MAX_VALUE;
@@ -135,8 +141,16 @@ abstract class QuickBox extends Button {
 	private float freeUntil() {
 		float until = camera().width;
 		if (pane != null && pane.visible) until = Math.min(until, pane.left());
-		for (QuickSlotButton b : QuickSlotButtonAccess.spdcoop$quickslots()) if (b != null && b.visible) until = Math.min(until, b.left());
-		return until - 1;
+		QuickSlotButton first = firstSlot();
+		return (first == null ? until : Math.min(until, first.left())) - 1;
+	}
+
+	/** The quickslot furthest to the left, or null. Those the player has not chosen to have lie below the screen. */
+	private QuickSlotButton firstSlot() {
+		QuickSlotButton first = null;
+		for (QuickSlotButton b : QuickSlotButtonAccess.spdcoop$quickslots())
+			if (b != null && b.isVisible() && b.width() > 0 && b.top() < camera().height && (first == null || b.left() < first.left())) first = b;
+		return first;
 	}
 
 	/** Opens the button's wheel. */

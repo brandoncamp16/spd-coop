@@ -1,5 +1,9 @@
+// The folder is still called what the mod was at first.
+base { archivesName = 'enhanced-audio' }
 dependencies {
     compileOnly files(rootProject.gameJar)
+    compileOnly project(':api')
+    compileOnly project(':base')
     compileOnly "net.fabricmc:fabric-loader:$fabric_loader"
     compileOnly "net.fabricmc:sponge-mixin:$mixin"
     compileOnly "org.ow2.asm:asm-tree:$asm"

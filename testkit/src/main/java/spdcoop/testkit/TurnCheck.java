@@ -5,8 +5,11 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotLasher;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
@@ -17,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import spdcoop.api.Difficulty;
 import spdcoop.realtime.Acts;
+import spdcoop.realtime.ClassButton;
 import spdcoop.realtime.HeldWay;
 import spdcoop.realtime.Hits;
 import spdcoop.realtime.NextInput;
@@ -51,11 +55,13 @@ final class TurnCheck {
 		TurnCheck c = new TurnCheck(r, floors);
 		c.circle();
 		c.rhythm();
+		c.lasher();
 		c.together();
 		c.steps();
 		c.keys();
 		c.inputs();
 		c.damage();
+		c.classItem();
 		c.acts();
 		c.heldKey();
 		RealTime.start(false);
@@ -117,6 +123,29 @@ final class TurnCheck {
 		((RtHero) hero).spdcoop$current(far.id());
 		boolean chosen = Pace.foe(hero) == far;
 		r.check("the host sends the beat of the enemy the hero fights, else the closest that is after them", none && closest && chosen, none + " " + closest + " " + chosen);
+	}
+
+	/** Rooted, strong, and meant to be gone round or burned. In real time it must not be any stronger than that. */
+	private void lasher() {
+		int row = open();
+		RotLasher plant = new RotLasher();
+		plant.pos = row + 6;
+		com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add(plant);
+		plant.HP = 10;
+		run(10);
+		int healed = plant.HP - 10;
+		float turn = RealTime.turnSeconds();
+		int turns = Math.round(10 / turn);
+		hero.HP = hero.HT = 5000;
+		hero.pos = row + 5;
+		Dungeon.observe();
+		int first = 0;
+		while (Stage.attacks(plant) == 0 && first < 400) { RealTime.tick(); first++; }
+		int before = Stage.attacks(plant);
+		run(10);
+		int blows = Stage.attacks(plant) - before;
+		r.check("a rot lasher heals, notices and strikes no faster than turn by turn", healed >= 5 * (turns - 2) && healed <= 5 * (turns + 1) && first / 40f >= 1.9f * turn && blows >= turns - 2 && blows <= turns + 1,
+				healed + " HP in " + turns + " turns, first blow after " + first / 40f / turn + ", then " + blows + " in " + turns);
 	}
 
 	/** Whatever moment the player picks, what they do and what every enemy does happens on the same beat. */
@@ -249,6 +278,19 @@ final class TurnCheck {
 		r.check("a quickslot key pressed on the way stops the hero and is used once", toolbar && taken && used.equals(List.of(2)) && when >= 1 && when <= 2 && hero.pos == row + when,
 				toolbar + " " + taken + ", used " + used + " after " + when + " tiles");
 
+		// The class ability waits its turn in the same way.
+		run(1.5f);
+		used.clear();
+		boolean free = !QuickKeys.key(QuickKeys.ABILITY, true) && !QuickKeys.key(QuickKeys.ABILITY, false);
+		hero.spendAndNext(1);
+		RealTime.tick();
+		boolean waits = QuickKeys.key(QuickKeys.ABILITY, true) && QuickKeys.key(QuickKeys.ABILITY, false);
+		for (int i = 0; i < 80; i++) {
+			RealTime.tick();
+			QuickKeys.frame(RealTime.DT, n -> used.add(hero.ready ? n : -1));
+		}
+		r.check("an ability pressed while busy is used once, when the hero is free", free && waits && used.equals(List.of(QuickKeys.ABILITY)), free + " " + waits + " " + used);
+
 		// Down while free, up while busy.
 		run(1.5f);
 		used.clear();
@@ -334,6 +376,35 @@ final class TurnCheck {
 		}
 		r.check("every blow is told with who dealt it", dealt > 0 && taken > 0 && dealt == its - rat.HP && taken >= lost && taken <= lost * 1.3f + 5, // points healed in the same moment hide some lost
 				dealt + " of " + (its - rat.HP) + ", " + taken + " of " + lost);
+	}
+
+	/** The ability button of a rogue without an ability. */
+	private void classItem() {
+		open();
+		HeroClass was = hero.heroClass;
+		CloakOfShadows cloak = new CloakOfShadows();
+		boolean none = !ClassButton.press() || was != HeroClass.WARRIOR;
+		hero.heroClass = HeroClass.ROGUE;
+		hero.belongings.artifact = cloak;
+		cloak.identify();
+		cloak.activate(hero);
+		run(1.5f);
+		boolean used = ClassButton.press();
+		RealTime.tick();
+		boolean hidden = hero.invisible > 0;
+		run(1.5f);
+		hero.spendAndNext(1); // busy: it has to wait
+		RealTime.tick();
+		ClassButton.press();
+		boolean still = hero.invisible > 0;
+		for (int i = 0; i < 80; i++) {
+			RealTime.tick();
+			QuickKeys.frame(RealTime.DT, n -> { if (n == QuickKeys.CLASS_ITEM) ClassButton.press(); });
+		}
+		r.check("the ability button uses the rogue's cloak, now or when the hero is free", none && used && hidden && still && hero.invisible == 0,
+				none + " " + used + " " + hidden + " " + still + " " + hero.invisible);
+		hero.belongings.artifact = null;
+		hero.heroClass = was;
 	}
 
 	/** What the list of moves is told. */

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import spdcoop.api.MainButton;
 import spdcoop.controller.logic.HighlightNav;
 import spdcoop.controller.mixin.ButtonTextAccess;
 import spdcoop.controller.mixin.GroupAccess;
@@ -42,9 +43,16 @@ public final class WindowNav implements Signal.Listener<KeyEvent> {
 
 	public WindowNav(Window window) {
 		this.window = window;
-		focus = new Focus(window, window instanceof WndBag ? this::noTabs : all -> all, window instanceof WndUseItem ? WindowNav::mainAction : all -> all,
+		focus = new Focus(window, window instanceof WndBag ? this::noTabs : all -> all, window instanceof WndUseItem ? WindowNav::mainAction : WindowNav::main,
 				window instanceof WndBag ? this::section : (all, from) -> all);
 		ALL.put(window, this);
+	}
+
+	/** What the window itself says is the one to begin on. */
+	private static List<Spot> main(List<Spot> all) {
+		List<Spot> out = new ArrayList<>(), second = new ArrayList<>();
+		for (Spot s : all) if (s.item() instanceof MainButton m) (m.second() ? second : out).add(s);
+		return out.isEmpty() ? second : out;
 	}
 
 	/** What an item is mostly for has its name in yellow. The note about it, further up, is not that. */
@@ -93,6 +101,14 @@ public final class WindowNav implements Signal.Listener<KeyEvent> {
 		if (n == null) return;
 		n.focus.refresh(start);
 		start = -1;
+	}
+
+	/** Marks what the mouse is on, in this window and none under it. With a controller in use it marks nothing. */
+	static void hover(Window w) {
+		for (Map.Entry<Window, WindowNav> e : ALL.entrySet()) {
+			if (e.getKey() != w || ControllerHandler.controllerActive) e.getValue().focus.hide();
+			else e.getValue().focus.hover();
+		}
 	}
 
 	/** The window shows something else now, like another tab. */

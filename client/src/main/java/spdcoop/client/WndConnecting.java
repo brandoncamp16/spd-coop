@@ -12,7 +12,7 @@ import java.util.Locale;
  * Waits for the host to let the player in, and then {@link WndLobby} takes over. Closing the window gives up. When the host turns the player away
  * because of the password, {@link Retry} is asked for another try instead of only showing the problem.
  */
-final class WndConnecting extends Window {
+public final class WndConnecting extends Window {
 	private static final int WIDTH = 120;
 
 	/** Asks the player for the password again, after the host turned them away for it. */
@@ -24,10 +24,20 @@ final class WndConnecting extends Window {
 	private final Retry retry;
 	private final Runnable joined;
 
+	/** What the last one was made with. The screen makes its windows anew when its size changes. */
+	private static String lastMessage;
+	private static Retry lastRetry;
+	private static Runnable lastJoined;
+
+	public WndConnecting() { this(lastMessage, Arrival.open(), lastRetry, lastJoined); }
+
 	WndConnecting(String message, Arrival arrival, Retry retry, Runnable joined) {
 		this.arrival = arrival;
 		this.retry = retry;
 		this.joined = joined;
+		lastMessage = message;
+		lastRetry = retry;
+		lastJoined = joined;
 		RenderedTextBlock text = PixelScene.renderTextBlock(message, 8);
 		text.setPos((WIDTH - text.width()) / 2, 4);
 		add(text);
@@ -59,6 +69,7 @@ final class WndConnecting extends Window {
 	private static void failed(Window w, Arrival arrival, Retry retry) {
 		if (arrival.problem() == null || w.parent == null) return;
 		String problem = arrival.problem();
+		LocalPlayers.mod.refused();
 		w.hide();
 		if (retry != null && problem.toLowerCase(Locale.ROOT).contains("password")) retry.ask();
 		else ShatteredPixelDungeon.scene().addToFront(new WndMessage(problem));

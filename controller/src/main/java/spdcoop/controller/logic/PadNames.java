@@ -30,7 +30,10 @@ public final class PadNames {
 	 * The gamepad input that an input of a controller SDL doesn't know most likely is: the same guess that
 	 * its first button map is made from ({@link PadAction}). Null if there is no good guess.
 	 */
-	static String guess(String input) {
+	static String guess(String input, Family family) {
+		// Its A is on the right and its B at the bottom, but A selects all the same.
+		if (family == Family.NINTENDO && input.equals("b0")) return "b1";
+		if (family == Family.NINTENDO && input.equals("b1")) return "b0";
 		char kind = input.charAt(0);
 		if (kind == 'h') return "b" + (11 + "udlr".indexOf(input.charAt(input.length() - 1)));
 		int n = number(input);
@@ -49,12 +52,26 @@ public final class PadNames {
 	}
 
 	/**
+	 * Whether a controller SDL doesn't know was made for the first Switch. Those all count Y, B, A, X, where others count
+	 * A, B, X, Y: then A and Y would trade places.
+	 */
+	public static boolean switchOrder(int vendor, String name, int buttons, int axes, int hats) {
+		String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+		if (n.contains("xbox") || n.contains("xinput")) return false;
+		if (vendor == NINTENDO_CO || n.contains("switch") || n.contains("nintendo") || n.contains("nsw") || n.contains("pro controller")) return true;
+		return buttons == 14 && axes == 4 && hats == 1; // what the console asks of a controller on a cable
+	}
+
+	/** The number a button of such a controller goes by here: A, B, Y, X, by what each does. */
+	public static int fromSwitch(int button) { return button == 0 ? 2 : button == 2 ? 0 : button; }
+
+	/**
 	 * @param family whose buttons they are, or null to go by number
 	 * @param known  whether SDL knows the controller. If not, and there is a family, the player said what it looks like.
 	 */
 	public static String of(String input, Family family, boolean known) {
 		if (!known && family != null && input != null && !input.isEmpty()) {
-			String g = guess(input);
+			String g = guess(input, family);
 			if (g != null) return of(g, family, true);
 		}
 		if (input == null || input.isEmpty()) return "-";

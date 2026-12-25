@@ -308,6 +308,15 @@ final class ChoiceCheck {
 			sent[0] = heap != null && ((Thrown) heap.peek()).spdcoop$by() == ha.id();
 		}
 		boolean told = until(400, () -> b.lines.toString().contains("Only ann can take this."));
+		boolean[] holds = {false};
+		if (landed) room.withHero(ha, () -> {
+			int terrain = room.level().map[at[0]];
+			room.level().map[at[0]] = Terrain.OPEN_DOOR;
+			PickUp.sweep(ha);
+			holds[0] = room.level().heaps.get(at[0]) != null;
+			room.level().map[at[0]] = terrain;
+		});
+		check.check("what lies in a door is not picked up from beside it", holds[0], "");
 		// One of somebody else's on the same cell stays apart from it, and beside it the thrower gets theirs back.
 		room.withHero(ha, () -> {
 			ha.pos = home;

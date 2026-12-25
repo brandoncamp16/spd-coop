@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import spdcoop.base.ui.SlotBar;
 import spdcoop.quickslots.ButtonPiece;
+import spdcoop.quickslots.SlotRoom;
 
 /**
  * Gives the toolbar the extra quickslots the player has asked for, stacked in rows or in one long row, and makes
@@ -28,9 +29,7 @@ import spdcoop.quickslots.ButtonPiece;
 @Mixin(Toolbar.class)
 public abstract class ToolbarMixin extends Component {
 	/** The buttons' height in the game, what each further row of slots adds, and how wide the three buttons are together. */
-	@Unique private static final int spdcoop$LOW = 26, spdcoop$ROW = 24, spdcoop$BUTTONS = 64;
-	/** What the status pane beside the toolbar takes up on the larger interface sizes. */
-	@Unique private static final int spdcoop$STATUS = 164;
+	@Unique private static final int spdcoop$LOW = 26, spdcoop$ROW = 24, spdcoop$BUTTONS = SlotRoom.BUTTONS;
 
 	// The toolbar's buttons and the slots' hidden helpers, reached by reflection because their types
 	// are private inner classes.
@@ -47,6 +46,7 @@ public abstract class ToolbarMixin extends Component {
 	@Inject(method = "createChildren", at = @At("TAIL"))
 	private void spdcoop$addPieces(CallbackInfo ci) {
 		if (QuickSlot.SIZE <= 6) return;
+		SlotRoom.begin();
 		spdcoop$reflect();
 		if (spdcoop$frame == null) return;
 		spdcoop$pieces = new ArrayList<>();
@@ -113,8 +113,7 @@ public abstract class ToolbarMixin extends Component {
 	private static int spdcoop$columns() {
 		float screen = PixelScene.uiCamera.width;
 		int usual = 4 + (screen > 152 ? 1 : 0) + (screen > 170 ? 1 : 0); // as the game counts them
-		float room = screen - spdcoop$BUTTONS - (SPDSettings.interfaceSize() > 0 ? spdcoop$STATUS : 0);
-		return SlotBar.columns(SlotBar.count(), usual, room, SlotBar.inOneRow());
+		return SlotBar.columns(SlotBar.count(), usual, SlotRoom.free(), SlotBar.inOneRow());
 	}
 
 	/**

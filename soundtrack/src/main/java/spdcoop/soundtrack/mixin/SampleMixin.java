@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import spdcoop.soundtrack.Soundtrack;
 
-/** Lets the better soundtrack put its own sounds in the place of a few of the game's. */
+/** Puts better sounds in the place of a few of the game's. */
 @Mixin(Sample.class)
 abstract class SampleMixin {
 	@Shadow private boolean enabled;

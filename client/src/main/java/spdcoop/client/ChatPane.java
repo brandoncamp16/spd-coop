@@ -2,14 +2,18 @@ package spdcoop.client;
 
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.watabou.input.ControllerHandler;
 import com.watabou.noosa.TextInput;
 import com.watabou.noosa.ui.Component;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
+import spdcoop.api.MainButton;
+import spdcoop.api.Typing;
 import spdcoop.net.Protocol;
 
 /**
@@ -24,6 +28,7 @@ final class ChatPane extends Component {
 	private final ScrollPane pane;
 	private final Component text;
 	private final TextInput field;
+	private Button write;
 	/** The lines on the pane, oldest first. */
 	private final Deque<RenderedTextBlock> blocks = new ArrayDeque<>();
 	/** Shown instead of lines while there are none. */
@@ -31,6 +36,10 @@ final class ChatPane extends Component {
 	/** How many lines had been written when it was filled, and for which width. */
 	private int shown = -1;
 	private float wide = -1;
+
+	private static class Write extends Button implements MainButton {
+		@Override public boolean second() { return true; }
+	}
 
 	ChatPane(Consumer<String> send, Runnable leave) {
 		this.send = send;
@@ -45,6 +54,11 @@ final class ChatPane extends Component {
 			}
 		});
 		field.setMaxLength(Protocol.CHAT_MAX);
+		// A controller has to choose the box first, but in the chat's own window there is nothing else to choose.
+		if (leave == null) add(write = new Write() {
+			@Override protected void onClick() { Typing.ask.accept(field); }
+		});
+		else Typing.ask.accept(field);
 	}
 
 	/** What one more line takes. */
@@ -55,6 +69,7 @@ final class ChatPane extends Component {
 		if (pane == null || field == null) return;
 		boolean atEnd = atEnd();
 		field.setRect(x, y + height - FIELD, width, FIELD);
+		if (write != null) write.setRect(x, y + height - FIELD, width, FIELD);
 		if (wide != width) {
 			text.clear();
 			blocks.clear();
@@ -107,6 +122,7 @@ final class ChatPane extends Component {
 	@Override
 	public synchronized void update() {
 		super.update();
+		if (write != null) write.visible = write.active = ControllerHandler.controllerActive;
 		if (shown != ChatLog.added()) fill(atEnd());
 	}
 }

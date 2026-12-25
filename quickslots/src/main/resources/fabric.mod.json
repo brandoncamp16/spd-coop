@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "spdcoop-quickslots",
   "version": "${version}",
-  "name": "spd-coop expanded quick slots",
-  "description": "Up to six more quickslots on the toolbar, stacked or in one long row, with keys 7, 8, 9 and 0. Off until they are chosen in the Interface settings.",
+  "name": "Expanded Quick Slots",
+  "description": "Up to six more quickslots on the toolbar, stacked or in one long row, with keys 7, 8, 9, 0, - and =. As many as fit to begin with; the Interface settings change that.",
   "license": "GPL-3.0-or-later",
   "mixins": [
     "spdcoop-quickslots.mixins.json"
@@ -14,6 +14,7 @@
     "spdcoop-base": "*"
   },
   "entrypoints": {
+    "spdcoop-tutorial": ["spdcoop.quickslots.SlotsTutorial"],
     "main": [
       "spdcoop.quickslots.QuickSlotsMod"
     ]

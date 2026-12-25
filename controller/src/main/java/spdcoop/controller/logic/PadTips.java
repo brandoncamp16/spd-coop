@@ -31,15 +31,20 @@ public final class PadTips {
 		}
 	}
 
+	/** Only of use while somebody can be watched. */
+	public static final String OTHERS = "Switch Player";
+
 	private PadTips() {}
 
 	/**
 	 * @param foe an enemy is in sight
 	 * @param near and within reach
 	 * @param auto whether the hero attacks by itself, or null in turn-based play
+	 * @param ability the class ability can be used
+	 * @param modern the modern controls, where some buttons do more when they are held
 	 * @param pane for the inventory
 	 */
-	public static List<Tip> list(Place place, boolean foe, boolean near, Boolean auto, Pane pane) {
+	public static List<Tip> list(Place place, boolean foe, boolean near, Boolean auto, boolean ability, boolean modern, Pane pane) {
 		List<Tip> out = new ArrayList<>();
 		switch (place) {
 			case WINDOW, TABS -> {
@@ -79,6 +84,7 @@ public final class PadTips {
 				out.add(new Tip("Cancel", PadAction.BACK));
 			}
 			case FALLEN -> {
+				out.add(new Tip(OTHERS, PadAction.HEAL, PadAction.RANGED));
 				out.add(new Tip("Select", PadAction.SELECT));
 				out.add(new Tip("Menu", PadAction.PAUSE));
 			}
@@ -110,19 +116,19 @@ public final class PadTips {
 					default -> near ? "Attack" : foe ? "Approach" : "Interact";
 				}, PadAction.SELECT));
 				if (place != Place.WALKING) out.add(new Tip("Back", PadAction.BACK));
-				if (foe) {
-					out.add(new Tip("Attack", PadAction.ATTACK));
-					out.add(new Tip("Enemy", PadAction.TARGET_LEFT, PadAction.TARGET_RIGHT));
-				}
+				if (foe) out.add(new Tip("Attack", PadAction.ATTACK));
+				String mode = auto == null ? null : auto ? "Set manual" : "Set auto";
+				if (modern && ability) out.add(new Tip("Ability", PadAction.MODE));
+				if (foe) out.add(new Tip("Enemy", PadAction.TARGET_LEFT, PadAction.TARGET_RIGHT));
 				out.add(new Tip("Ranged, hold: Choose", PadAction.RANGED));
 				out.add(new Tip("Heal, hold: Choose", PadAction.HEAL));
 				out.add(new Tip("Quickslots", PadAction.SLOT_LEFT, PadAction.SLOT_RIGHT));
 				out.add(new Tip("Inventory, hold: Quick menu", PadAction.INVENTORY));
 				out.add(new Tip("Search", PadAction.SEARCH));
-				if (auto != null) out.add(new Tip(auto ? "Set manual" : "Set auto", PadAction.MODE));
+				if (mode != null && !modern) out.add(new Tip(mode, PadAction.MODE));
 				out.add(new Tip("Quick menu", PadAction.QUICK));
-				out.add(new Tip("Hero", PadAction.HERO));
-				out.add(new Tip("Menu", PadAction.PAUSE));
+				out.add(new Tip(modern ? "Hero, hold: Journal" : "Hero", PadAction.HERO));
+				out.add(new Tip(modern && mode != null ? "Menu, hold: " + mode : "Menu", PadAction.PAUSE));
 			}
 		}
 		return out;

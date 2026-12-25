@@ -5,13 +5,13 @@ import java.util.List;
 /** Chooses which enemy a hero strikes. Drafted by the local model; see docs/progress.md. */
 public final class TargetPicker {
   public record Foe(int id, int distance, int hp, boolean hostile, boolean awake, boolean visible, boolean invulnerable, boolean avoid) {}
-  public enum Mode { AUTO, MANUAL, OFF }
+  public enum Mode { AUTO, MANUAL }
 
   private TargetPicker() {}
 
   /** Returns the id of the foe to strike now, or -1 for none. */
   public static int pick(List<Foe> foes, int reach, Mode mode, int tappedId, int currentId, boolean heroInvisible, boolean attackPressed) {
-    if (mode == null || mode == Mode.OFF) {
+    if (mode == null) {
       return -1;
     }
     if (foes == null || foes.isEmpty()) {

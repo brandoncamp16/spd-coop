@@ -12,6 +12,11 @@ public final class StickMath {
     private StickMath() {
     }
 
+    /** How far to push the cursor over an enemy, so that it goes at 45% of its speed. The game ignores anything under 0.2. */
+    public static float sticky(float push) {
+        return Math.max(0.21f, push * 0.587f);
+    }
+
     /** Radius after clamping, with the dead zone removed and rescaled to [0, 1]. */
     public static float magnitude(float x, float y, float deadZone) {
         float dz = clampDeadZone(deadZone);

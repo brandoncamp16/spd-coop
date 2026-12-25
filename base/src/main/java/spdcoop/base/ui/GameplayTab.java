@@ -16,14 +16,15 @@ import spdcoop.api.GameRules;
 import spdcoop.api.RealTimeToggle;
 import spdcoop.api.RealTimeToggles;
 import spdcoop.api.TurnView;
+import spdcoop.base.tutorial.Tutorials;
 
 /**
- * The last tab of the settings: how the game is played and how a fight shows. Rules that this player
+ * The first tab of the settings: how the game is played and how a fight shows. Rules that this player
  * cannot change in the game on the screen are not there.
  */
 public final class GameplayTab extends Component {
 	/** The tab was open when the settings were last used. The game only remembers its own tabs. */
-	public static boolean last;
+	public static boolean last = true;
 
 	/** Whether the title screen looks for mod updates by itself. */
 	private static final String CHECK = "spdcoop_check_mod_updates";
@@ -34,8 +35,8 @@ public final class GameplayTab extends Component {
 	private Choice difficulty, turns, timer;
 	private OptionSlider opacity;
 	private Heading fight, mods;
-	private RedButton modsButton;
-	private CheckBox checkUpdates;
+	private RedButton modsButton, tutorial;
+	private CheckBox checkUpdates, tips;
 
 	@Override
 	protected void createChildren() {
@@ -50,6 +51,10 @@ public final class GameplayTab extends Component {
 			GameSettings.put(CHECK, on);
 			if (on) UpdateCheck.daily();
 		}));
+		if (Tutorials.canBegin()) add(tutorial = new RedButton("Play Tutorial") {
+			@Override protected void onClick() { Tutorials.begin(); }
+		});
+		add(tips = box("Tips During Play", Tutorials.tips(), Tutorials::tips));
 		RealTimeToggle t = RealTimeToggles.get();
 		if (t == null) return; // without the real-time mod there is nothing to choose
 		GameRules rules = GameRules.get();
@@ -115,7 +120,7 @@ public final class GameplayTab extends Component {
 			PixelScene.align(note);
 			r.space(note.height() + 4);
 		}
-		r.row(realTime, pause).row(difficulty).row(fight).row(turns).row(timer).row(opacity).row(mods).row(modsButton, checkUpdates);
+		r.row(realTime, pause).row(difficulty).row(fight).row(turns).row(timer).row(opacity).row(mods).row(modsButton, checkUpdates).row(tutorial, tips);
 		height = r.bottom();
 	}
 }

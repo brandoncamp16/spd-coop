@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import spdcoop.api.AttackMode;
 import spdcoop.realtime.Acts;
 import spdcoop.realtime.Beats;
 import spdcoop.realtime.Combat;
@@ -231,10 +230,7 @@ public abstract class HeroMixin implements RtHero {
 		if (!(target.isAlive() && self.canAttack(target) && target.invisible == 0)) return; // walk up to it
 		spdcoop$current = target.id();
 		float now = RealTime.world();
-		if (Combat.mode(self) == AttackMode.OFF) {
-			ready();
-			cir.setReturnValue(false);
-		} else if (!spdcoop$weapon.ready(now)) {
+		if (!spdcoop$weapon.ready(now)) {
 			spdcoop$presses.press(now, target.id());
 			ready();
 			cir.setReturnValue(false);

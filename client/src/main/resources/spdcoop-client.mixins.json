@@ -20,6 +20,7 @@
     "ItemButtonsMixin",
     "ItemMixin",
     "LeaveMixin",
+    "MembersAccess",
     "ProgressMixin",
     "SlamEndsMixin",
     "TitleSceneMixin",

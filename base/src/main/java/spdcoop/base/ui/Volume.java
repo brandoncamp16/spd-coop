@@ -3,6 +3,7 @@ package spdcoop.base.ui;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
 import com.watabou.utils.GameSettings;
+import java.util.function.Supplier;
 
 /** The volume of everything together. The game's own two are multiplied by it. */
 public final class Volume {
@@ -30,12 +31,6 @@ public final class Volume {
 		return s;
 	}
 
-	/** TODO: nothing to adjust yet. What there is of ambience is part of the music, so this stays faded. */
-	public static OptionSlider ambientSlider() {
-		OptionSlider s = new OptionSlider("Ambient Volume", "0", "10", 0, 10) {
-			@Override protected void onChange() {}
-		};
-		s.setSelectedValue(10);
-		return s;
-	}
+	/** Makes the slider for the ambience, if a mod has any. The game itself has none. */
+	public static Supplier<OptionSlider> ambient = () -> null;
 }

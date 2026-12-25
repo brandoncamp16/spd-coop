@@ -1,4 +1,4 @@
-configurations { sdlWindows; sdlLinux }
+configurations { sdlWindows; sdlLinux; usbWindows }
 dependencies {
     compileOnly files(rootProject.gameJar)
     compileOnly project(':api')
@@ -10,10 +10,22 @@ dependencies {
     // SDL 3 itself, as LWJGL builds it. Only the library is used, not LWJGL's Java side: the game has an older LWJGL.
     sdlWindows "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-windows@jar"
     sdlLinux "org.lwjgl:lwjgl-sdl:$lwjgl_sdl:natives-linux@jar"
+    // SDL reads Nintendo's Switch 2 controllers through libusb, which Windows does not have.
+    usbWindows "libusb:libusb_package:$libusb@whl"
     testImplementation files(rootProject.gameJar)
     testImplementation project(':api')
 }
 processResources {
+    inputs.property 'libusb', libusb_sha256
+    from({ configurations.usbWindows.collect { f ->
+        def sum = java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString()
+        if (sum != libusb_sha256) throw new GradleException("$f is not the libusb package that is expected: $sum")
+        zipTree(f)
+    } }) {
+        include '**/libusb-1.0.dll'
+        includeEmptyDirs = false
+        eachFile { it.path = "spdcoop/sdl/windows-x64/${it.name}" }
+    }
     ['windows-x64': configurations.sdlWindows, 'linux-x64': configurations.sdlLinux].each { dir, jars ->
         from({ jars.collect { zipTree(it) } }) {
             include '**/SDL3.dll', '**/libSDL3.so'

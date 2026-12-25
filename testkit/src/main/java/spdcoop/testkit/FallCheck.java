@@ -90,7 +90,20 @@ final class FallCheck {
 		}
 	}
 
-	private boolean until(int beats, BooleanSupplier done) throws IOException, InterruptedException {
+	void check(String what, boolean ok, String detail) { check.check(what, ok, detail); }
+
+	/** Orders that a broken rule has cost so far. */
+	int failures() { return server.failures(); }
+
+	/** The host program ends and starts again. Everybody has to join anew. */
+	void restart() throws Exception {
+		for (NetCheck.Client c : clients) c.conn.close(1000, "");
+		clients.clear();
+		server.close();
+		server = open(true);
+	}
+
+	boolean until(int beats, BooleanSupplier done) throws IOException, InterruptedException {
 		for (int i = 0; i < beats; i++) {
 			if (i % 80 == 79) for (NetCheck.Client c : clients) if (!c.conn.closed()) c.send(new Messages.Ping(now));
 			server.beat(now += 25);
@@ -101,7 +114,7 @@ final class FallCheck {
 		return false;
 	}
 
-	private NetCheck.Client join(String name, String cls) throws IOException, InterruptedException {
+	NetCheck.Client join(String name, String cls) throws IOException, InterruptedException {
 		NetCheck.Client c = new NetCheck.Client(server.port(), name, "", Protocol.VERSION, cls);
 		c.watchFloor = true;
 		clients.add(c);
@@ -117,12 +130,12 @@ final class FallCheck {
 		until(400, () -> server.lobby().playerCount() == n - 1);
 	}
 
-	private Room room(int id) {
+	Room room(int id) {
 		for (Lobby.Slot s : server.lobby().slots()) for (Hero h : s.heroes()) if (h.id() == id) return s.room();
 		return null;
 	}
 
-	private Hero hero(NetCheck.Client c) {
+	Hero hero(NetCheck.Client c) {
 		for (Lobby.Slot s : server.lobby().slots()) for (Hero h : s.heroes()) if (h.id() == c.welcome.heroId()) return h;
 		return null;
 	}
@@ -261,9 +274,13 @@ final class FallCheck {
 
 		// Two returns are left after the first one. Then only a friend helps.
 		move(b, hb, 2);
-		int returns = 0;
+		int returns = 0, first = -1;
 		for (int i = 0; i < 4; i++) {
 			int f = a.floors;
+			if (i == 1) {
+				first = pack(l);
+				room.withHero(ha, () -> ha.pos = away(room, ha.pos)); // the next fall is somewhere else
+			}
 			a.respawn = -1;
 			room.withHero(ha, () -> ha.damage(5000, new Gold()));
 			until(20, () -> false);
@@ -274,7 +291,8 @@ final class FallCheck {
 		int f = a.floors;
 		boolean stays = !until(500, () -> a.floors > f);
 		long packs = l.heaps.valueList().stream().mapToLong(h -> h.items.stream().filter(i -> i instanceof LostBackpack).count()).sum();
-		check.check("the fourth time nobody gets up alone", returns == 2 && stays && !ha.isAlive() && packs == 1, returns + " more returns, " + packs + " backpacks");
+		check.check("the fourth time nobody gets up alone", returns == 2 && stays && !ha.isAlive(), returns + " more returns");
+		check.check("the first backpack stays where it is, and falling again leaves no other", first >= 0 && packs == 1 && pack(l) == first, packs + " backpacks, first at " + first + ", now at " + pack(l));
 
 		move(b, hb, 1);
 		// Ann leaves as she lies there, and comes back under the same name, whatever class she picks.
@@ -649,7 +667,7 @@ final class FallCheck {
 		return c.refused;
 	}
 
-	private static void send(Room from, Hero h, int depth) {
+	static void send(Room from, Hero h, int depth) {
 		from.withHero(h, () -> {
 			InterlevelScene.mode = InterlevelScene.Mode.RETURN;
 			InterlevelScene.returnDepth = depth;
@@ -710,7 +728,7 @@ final class FallCheck {
 	}
 
 	/** What any window has wrong, or null. */
-	private String differs() throws InterruptedException {
+	String differs() throws InterruptedException {
 		String d = null;
 		for (int i = 0; i < 100; i++) {
 			d = null;

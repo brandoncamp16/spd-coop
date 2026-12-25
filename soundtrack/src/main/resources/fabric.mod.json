@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "spdcoop-soundtrack",
   "version": "${version}",
-  "name": "spd-coop better soundtrack",
-  "description": "A second soundtrack by a player, switched on in the settings Audio tab. The original music stays as it is.",
+  "name": "Enhanced Audio",
+  "description": "Other sounds, ambience and music, recorded by a player. Each is switched on by itself in the settings Audio tab.",
   "license": "GPL-3.0-or-later",
   "mixins": ["spdcoop-soundtrack.mixins.json"],
-  "depends": { "shatteredpd": "4.0.4" }
+  "depends": { "shatteredpd": "4.0.4", "spdcoop-api": "*", "spdcoop-base": "*" },
+  "entrypoints": { "main": ["spdcoop.soundtrack.EnhancedAudio"], "spdcoop-tutorial": ["spdcoop.soundtrack.SoundtrackTutorial"] }
 }

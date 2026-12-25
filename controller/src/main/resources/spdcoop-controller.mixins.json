@@ -4,7 +4,8 @@
   "package": "spdcoop.controller.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "HeroVibrateMixin"
+    "HeroVibrateMixin",
+    "ComboMixin"
   ],
   "client": [
     "MenuNavMixin",
@@ -35,7 +36,12 @@
     "GroupAccess",
     "StatusPaneAccess",
     "GameSceneAccess",
-    "AimedMixin"
+    "AimedMixin",
+    "AskToTypeMixin",
+    "MouseMovedMixin",
+    "TextFocusMixin", "TextInputAccess",
+    "QuitButtonMixin",
+    "QuitBackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

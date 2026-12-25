@@ -10,10 +10,10 @@ import java.awt.Desktop;
 import java.net.URI;
 import java.util.List;
 
-/** Every mod that is installed, its version, and whether a newer one is out. */
+/** Every mod that is installed, its version, and whether a newer one is out. One that is off for want of another says what it needs. */
 public final class WndMods extends Window {
 	private static final int ROW = 16, BUTTON = 16, GET_IT = 32;
-	private static final int BACK = 0xFF34362F, GREY = 0xB0B0A4, GREEN = 0x77DD66;
+	private static final int BACK = 0xFF34362F, GREY = 0xB0B0A4, GREEN = 0x77DD66, RED = 0xFF7766;
 	/** Where the version and the news start, as parts of the width. */
 	private static final float VERSION = 88 / 223f, NEWS = 116 / 223f;
 
@@ -57,6 +57,14 @@ public final class WndMods extends Window {
 		float version = Math.round(wide * VERSION);
 		RenderedTextBlock name = text(e.name, 5, y, high, WHITE);
 		for (int keep = e.name.length() - 1; keep > 0 && name.right() > version - 2; keep--) name.text(e.name.substring(0, keep) + "...");
+		if (!e.needs.isEmpty()) {
+			name.hardlight(GREY);
+			news[i] = text("", version, y, high, RED);
+			news[i].text("Off. Needs " + e.needed(), (int) (wide - version - 2));
+			news[i].setPos(version, y + (high - news[i].height()) / 2);
+			PixelScene.align(news[i]);
+			return;
+		}
 		text("v" + e.version, version, y, high, GREY);
 		news[i] = text("Not Checked", Math.round(wide * NEWS), y, high, GREY);
 		getIt[i] = new RedButton("Get It", 6) {
@@ -70,6 +78,7 @@ public final class WndMods extends Window {
 	private void refresh() {
 		for (int i = 0; i < entries.size(); i++) {
 			Mods.Entry e = entries.get(i);
+			if (!e.needs.isEmpty()) continue;
 			boolean out = UpdateCheck.out(e), known = UpdateCheck.known(e);
 			news[i].text(e.repo == null ? "No Update Page" : out ? "v" + UpdateCheck.latest(e) + " Is Out" : known ? "Up To Date" : UpdateCheck.checkedToday() ? "No Answer" : "Not Checked");
 			news[i].hardlight(out ? TITLE_COLOR : known ? GREEN : GREY);

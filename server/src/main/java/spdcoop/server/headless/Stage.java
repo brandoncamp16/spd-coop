@@ -79,8 +79,11 @@ public final class Stage {
 	public static java.util.function.Supplier<java.util.List<Hero>> party;
 
 	/** A fight is about to seal behind the hero it is about: are all the other living heroes of
-	 *  the floor already past the given row? True lets the seal go ahead; false holds it open. */
-	public static java.util.function.BiPredicate<Hero, Integer> allInside;
+	 *  the floor on cells that count as inside? True lets the seal go ahead; false holds it open. */
+	public static java.util.function.BiPredicate<Hero, java.util.function.IntPredicate> allInside;
+
+	/** The floor was rebuilt: every hero who cannot walk to this cell any more is put near it. Null in solo play. */
+	public static java.util.function.IntConsumer gather;
 
 	/** Told which screen the rules want to open in place of the dungeon, about the current hero. */
 	public static java.util.function.Consumer<Class<?>> door;
@@ -124,6 +127,8 @@ public final class Stage {
 				com.watabou.gltextures.TextureCache.get(com.shatteredpixel.shatteredpixeldungeon.Assets.Fonts.PIXELFONT), 0x00000000,
 				com.watabou.noosa.BitmapText.Font.LATIN_FULL);
 		Game.platform = new NoScreen();
+		// Some rules ask it which enemy the player has marked, which is nobody here, or take that mark away.
+		new com.shatteredpixel.shatteredpixeldungeon.ui.TargetHealthIndicator();
 	}
 
 	public static void enter(Level level) {
@@ -138,7 +143,7 @@ public final class Stage {
 			h.fieldOfView = new boolean[level.length()];
 		}
 		for (Mob m : level.mobs) dress(m);
-		for (Blob b : level.blobs.values()) b.use(new BlobEmitter(b));
+		for (Blob b : level.blobs.values()) emit(b);
 		for (Heap h : level.heaps.valueList()) add(h);
 	}
 
@@ -148,7 +153,12 @@ public final class Stage {
 
 	public static void add(Blob gas) {
 		Actor.add(gas);
-		gas.use(new BlobEmitter(gas));
+		emit(gas);
+	}
+
+	/** Gives gas or water an emitter, which never emits without a window. Some rules add an effect beside it, so it is somewhere. */
+	public static void emit(Blob gas) {
+		new BlobEmitter(gas).parent = new Effects(); // its constructor hands it to the blob
 	}
 
 	public static void add(Mob mob, float delay) {

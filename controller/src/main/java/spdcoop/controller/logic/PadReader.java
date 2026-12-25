@@ -10,7 +10,7 @@ import java.util.Set;
 public final class PadReader {
 	/** Down from here on, and up again only below the second, so that a worn trigger doesn't flicker. */
 	public static final float DOWN = 0.5f, UP = 0.35f;
-	/** Seconds until a held direction repeats in a menu, and between repeats. */
+	/** Seconds until a held direction repeats in a menu, and between repeats, at the usual speed. */
 	private static final float FIRST = 0.35f, NEXT = 0.11f;
 
 	private final Map<PadAction, Float> values = new EnumMap<>(PadAction.class);
@@ -19,10 +19,18 @@ public final class PadReader {
 	private final Set<PadAction> repeats = EnumSet.noneOf(PadAction.class);
 	/** The same for everything that is not a stick or a trigger, and null in that one itself. */
 	private final PadReader buttons;
+	/** How much longer or shorter than usual those times are. */
+	private float slower = 1;
 
 	public PadReader() { this(true); }
 
 	private PadReader(boolean whole) { buttons = whole ? new PadReader(false) : null; }
+
+	/** How fast a held direction repeats, from 1 to 5. 3 is the usual speed. */
+	public void speed(int level) {
+		slower = new float[] {1.8f, 1.35f, 1, 0.75f, 0.55f}[Math.max(1, Math.min(5, level)) - 1];
+		if (buttons != null) buttons.speed(level);
+	}
 
 	/** {@code inputs}: how far each input is pushed, from 0 to 1. What is missing is at rest. */
 	public void update(Map<String, Float> inputs, PadMap map, float seconds) {
@@ -43,7 +51,7 @@ public final class PadReader {
 				down.add(a);
 				pressed.add(a);
 				repeats.add(a);
-				wait.put(a, FIRST);
+				wait.put(a, FIRST * slower);
 			} else if (!is && was) {
 				down.remove(a);
 				released.add(a);
@@ -51,7 +59,7 @@ public final class PadReader {
 				float left = wait.get(a) - seconds;
 				if (left <= 0) {
 					repeats.add(a);
-					left = NEXT;
+					left = NEXT * slower;
 				}
 				wait.put(a, left);
 			}

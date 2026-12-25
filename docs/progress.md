@@ -883,7 +883,7 @@ Not checked: two computers, the firewall prompt.
 ### Expanded Quick Slots, a mod of its own
 
 - New module `quickslots`: twelve slots in two rows, 1 to 6 on top and 7 to 12 below. Keys 7, 8, 9 and 0;
-  11 and 12 have none, as the game zooms with - and =, and can be given one in Key Bindings. The host needs
+  11 and 12 had none at first, as the game zooms with - and = (they have those keys now). The host needs
   the mod too: it drops slots past its own count.
 - `QuickSlot.SIZE` is raised in the mod's entry point, before anything makes arrays of that size. The default
   keys go into the game's private map by reflection, as `SPDAction.getDefaults()` hands out a copy.
@@ -1034,13 +1034,189 @@ Not checked: two computers, the firewall prompt.
 - Checks: `TargetStepTest`, `PadMapTest`; `solo` for what is offered and what comes next; in windows on both interface sizes, alone and with
   two players, for the rest. Not yet with a real controller.
 
+### Smoother controls
+
+- All of this is the **Modern** preset. **Classic** is what everybody starts with, and there everything works as it did before: the same buttons, tips,
+  pause menu, cursor and view (`Controls.modern`, "Preset" in Control Settings). Each preset keeps its own button layout; Modern begins as a copy
+  of Classic's.
+- With Modern the quick menu leaves the cursor on the slot only for what is aimed, so that Select does not use a second potion or scroll by accident.
+- R3 in the dungeon uses the class ability. Menu (Start): a tap pauses, holding it switches Auto / Manual. View (Select): a tap opens the hero's window,
+  holding it the journal, at the page that flashes if one does. All of it belongs to the actions that had those buttons, so saved layouts need no change. `TapHold` is the one
+  place that tells a tap from holding; Heal, Ranged and Inventory use it too.
+- An ability pressed while the hero is busy, on the keyboard as well, is kept and used when they are free (`QuickKeys.ABILITY`). A guest's goes to the
+  host, which waits by itself.
+- The view slides just far enough to show the enemy that is locked on when it is off the screen or behind the interface, and goes back a second after
+  aiming ends (`Reveal`, `TargetView`). Not with the mouse, and not once the player has dragged the view.
+- "Sticky Aiming Cursor": aiming by hand, the cursor goes at 45% of its speed over an enemy. It is never pulled anywhere. On by default.
+- With Modern the cursor is only there for aiming and in the inventory. Elsewhere the stick has to be pushed for a second, so that pressing R3 does
+  not bring it up, and it goes away after two seconds without moving.
+- With Modern every menu screen shows at once which button is marked, and so does the title after the tutorial with either preset.
+- With either preset the mouse's pointer is only there for whoever uses mouse or keyboard (`MousePointer`). Any button or stick of the controller
+  hides it, and moving or clicking the mouse or pressing a key brings it back at once. The window hides it: a see-through picture is a black square on Windows.
+- What the controller is on in menus and windows has white corners, as in the inventory (`Corners`), and no longer a yellow frame. The mouse has them too,
+  on everything that can be clicked: menus, windows, links, and what lies over the dungeon (`Focus.hover`).
+- The picture of the controller has both presets at the top: a click, or holding Select, switches and shows the other one at once. The tutorial begins
+  with that picture, and no longer asks before it. The settings have it too, beside the preset button they already had.
+- The items in the boxes for the quick heal and the ranged button are never faded, just like in the quickslots. With the full interface and enough
+  room the first is right of the portrait's bars and the second left of the quickslots, like L2 and R2.
+- While no ability is ready, the ability button of the Modern preset uses the item of the class (`ClassItem`): cloak, holy tome, staff or bow. A busy
+  hero uses it as soon as they are free. Warriors and duelists have no such item.
+- The tutorial and the guide say that things are picked up by walking over them in real time, and with the select button otherwise.
+- New Game and Menu on the game over screen can be reached with the direction pad or stick and pressed with the select button (`GameOver`).
+  With the Modern preset New Game is marked by itself, a second after it appears.
+- The Gameplay tab is the first one in the settings, and the one they open with. Language is the last.
+- The controller picture has Classic and Modern at the bottom in the middle, above "Hold A to swap".
+- The attack mode is Auto or Manual. Off is gone; a saved Off, or one from a player with an older version, counts as Manual.
+- Every game and the tutorial start with the full-size inventory closed (`InventoryClosedMixin`). Once open, it stays open from floor to floor.
+- Quickslots 11 and 12 have the keys - and =. The game's zoom moves to [ and ], and to - and + on the number pad.
+- The menus can be used with a controller again after a dungeon. The game's loading screen forgets every key listener, and `MenuNav` only registered once.
+- Back on the title asks before it closes the game when a controller is in use (`Quit`). Mouse and keyboard close it at once, as before.
+- Vibration: a light tick when another enemy is locked on, two short ones for nothing to throw, an empty wand or no clear shot (`Feel`).
+- "Step Speed": how fast a held stick or D-pad goes from one thing to the next. The middle is how it was.
+- Checks: `TapHoldTest`, `RevealTest`, `PadReaderTest`, `PadTipsTest`; `engine` for the ability; in windows for the rest. Not yet with a real controller.
+
+### The controller, with what each button does
+
+- "Show Controller" in Control Settings: the player's own kind of controller, one of eight, with a line from
+  every button to what it does. Pages for the dungeon, aiming, the inventory and the wheels. For both presets, and always the player's own layout: what
+  they have changed is green, what does nothing is faded.
+- Whatever is pressed lights up, so it also shows whether a button works. L1 and R1 change the page (the D-pad on a GameCube controller),
+  holding Back closes it, and clicking a label changes its button.
+- Smaller screens get the words in two columns below the controller, or alone.
+- Drawn in code (`PadShapes`, `PadArt`), without the desktop classes of Java, which the game's own Java may not have. `PadWords` has the words,
+  `PadSheet` the places.
+- Checks: `PadSheetTest` for every controller, page and preset, and that the tips at the bottom of the screen name nothing that is missing here; in windows for the rest.
+
+### Extra quickslots to begin with
+
+- Whoever has never chosen gets one long row with as many extra slots as fit on their screen then, up to six (`SlotRoom`, `SlotBar.begin`). The number is
+  kept, so that no item is lost from sight when the window gets smaller. A choice made before stays.
+- Known, and older than this: `quest` fails about once in 25 runs, when the question at the ladder to the mine does not come.
+
+### The tutorial
+
+- Every mod teaches its own part: a class named under `spdcoop-tutorial` in its `fabric.mod.json`, which implements `TutorialPart` (`api/tutorial`). It has
+  lessons, pages, tips, and perhaps a question to ask first. No mod knows another's, and one that is not installed is not mentioned.
+- The title screen asks "Play The Tutorial?" if a mod that `asks()` has something new: real time, controller and co-op do. "Later" asks again the next time the
+  game starts. Connecting a controller for the first time asks once more. Later on it is "Play Tutorial" in the Gameplay Settings, outside a game.
+- With a controller connected, the first question is Classic or Modern. Lessons and texts go by the answer, by the player's own buttons, and by what was
+  touched last, controller or keyboard (`Buttons`).
+- The practice room (`Practice`, `PracticeLevel`) is a game that never happened: `NoTraceMixin` stops all writing of files but the key bindings, and badges and
+  journal are read again afterwards. Nobody dies there. The box at the top says what to do; "Skip" is also in the pause menu.
+- The journal's Guide has the pages of every mod below those of the game. They are not in the game's `Document`, which decides what lies in the dungeon.
+- "Tips During Play": one line in the log the first time something is useful, once ever and at most one a minute. Whoever has done the lesson gets no tip.
+- Checks: `CourseTest`; `tutorial` for every mod's part, and that all files are the same after practice; in windows both presets, the keyboard, and an
+  installation with only some of the mods. Not yet with a real controller.
+
+### The co-op part of the tutorial, with bots
+
+- Two bots, Mira and Tobin, show what playing together is like, and then the player does it: the lobby, watching a friend, shared experience, loot, helping
+  up, being helped up, AFK and the chat. "Play Tutorial" asks for everything or only co-op, and the Multiplayer window has a Tutorial button.
+- It is a real game: the window starts its own server with `spdcoop.practice`, for this computer only, with a random password, on any free port and without a
+  saved game. The bots (`server/practice/Bot`) join over the network and can do nothing that a player could not. No change to the protocol.
+- `Director` runs the scenes between two beats: what is asked of the bots, and the rats and things put on the floor. The window writes `SCENE name` to the
+  server and is told `SCENE STEP name n` and `SCENE DONE name`; `CoopLessons` has the words. Everything the bots do has a time limit (`Script`).
+- If the server does not start, the two pages to read take their place. Its output is in `logs/practice.log`.
+- Checks: `ScriptTest`; `coop` plays every scene, and skips each at four different moments; `tutorial` for the files. In windows: the
+  lobby and every scene, with keyboard and mouse at both interface sizes and with a controller; the pages when the server is stopped as it starts;
+  closing the window in the middle, which ends the server too; a run played alone afterwards.
+
+### Fixes from playing together, 2026-12-24
+
+- An item, throw or ability asked for in a network game waits for the hero in a place of its own (`Player.order`). A held stick asks for steps many times
+  a second and used to take its place, so that a heal was lost. Walking now waits behind it.
+- A hero who falls again before they have their backpack back leaves no second one, and the first stays where it lies. It used to move. Nothing goes into a
+  bag until the backpack is found, so there is never anything more to lose.
+- With attacks by hand, a click or the cursor on a friend within reach strikes them (`NetGame.strike`, sent as the target; an older host ignores it).
+  Walking into them, a held attack and Auto never do. Throws and wands already hit a friend they are aimed right at.
+- The game's own end screen came up whenever the dungeon screen was made anew with a fallen hero in it, as after a resize. Not in a network game any more.
+- A fallen player goes from friend to friend with L1/R1, L2/R2, the D-pad or the left stick. The tips show L2 and R2.
+- What a hero threw is not picked up from the cell beside if it lies in a door, which it may be holding open.
+- Modern: the cursor shows after 0.1 s of its stick. The pause menu is the game's own again.
+- A minimised window has no pixels, and the game made its texts in size 0: "No cap character found in font", and empty names later (`PixelScaleMixin`).
+- A controller SDL doesn't know that was made for the first Switch counts Y, B, A, X, so A and Y were swapped (`PadNames.switchOrder`).
+- Switch 2 controllers on a cable: SDL needs libusb for them, which the build takes from the pyOCD project's package, by its checksum (LGPL 2.1, unchanged).
+  They do not work over Bluetooth. Not tried with a real one.
+- A well of awareness broke the floor for everyone on it, as its effect was added to nothing on a host without a window. And what landed on a hosted floor
+  pressed nothing: wells ignored it, traps stayed set and doors shut (`LandedMixin`). Both are as in the original now.
+- The Tengu's fight stopped for good when he was half beaten: `PrisonBossLevel` clears the enemy marker of the screen, which a host has none of, so he was
+  gone and the floor stayed shut. A saved run that is stuck there goes on in the hallway (`TenguFightMixin`). Whenever he rebuilds the floor, heroes who would be
+  inside the rock join the one who set it off. The Dwarf King's door waits for everybody too (`KingDoorMixin`).
+- `boss`, `bosses`: two heroes play all five boss fights to the end.
+- The rot lashers of floor 7 heal, notice and strike as often as turn by turn: the original's own, meant to be gone round or burned.
+- Checks: `net`, `fall`, `choices`, `solo` (`lasher`), `PadReaderTest`; in windows striking, falling, watching, a resize and a minimised window.
+
+## Splitscreen. Done 2026-12-24, on branch `splitscreen`
+
+- Multiplayer, Splitscreen: up to four players on one computer. Pressing A on a controller sits its player down; each has a name, a hero and a controller of
+  their own. The first may use keyboard and mouse. Two players: above and below, or side by side.
+- The game can only show one hero, so each further player is the same installation once more, with its own
+  folder (`spd-coop-p2` to `p4`). They join over the usual connection, so the lobby, Ready, Kick and chat treat them like anybody else, in a game hosted here or elsewhere.
+- The first window reads all controllers and tells the others what theirs does (`LocalPads`, `PadLine`). They end when its pipe closes. When one leaves, the rest share the room.
+- On Windows all are parts of one window (`Frame`, `Win32`): dragged, resized, minimised, switched to and closed as one. Elsewhere, or with `SPDCOOP_SPLIT_APART=1`,
+  each has a window without a frame beside the others. Fullscreen and sound can only be set by player 1.
+- GLFW in another process crashes on player 1's window, so the others read their messages by themselves (`SplitPollMixin`).
+- Only the first player has music and makes sounds. The others send theirs there, and what several of them hear is played once (`Ears`).
+- A keyboard for controllers (`PadKeyboard`) opens for every text box: names, address, port, password, chat, item names.
+- Moving a window inside a click brings new input into the list being read, which crashed the game. `SplitWindow` waits for the end of the frame.
+- The lobby starts a controller on Ready or Start Game (`MainButton`), and goes back to it once it can be pressed.
+- Joining later: in a hosted or joined game, its lobby, or a run played alone, the menu button on another controller joins; any other button says so.
+  `WndJoin` then offers the characters last played here, those of this run first, or a new one.
+- In the menus any controller will do. From the start of a game each belongs to its player, until they leave or are back at the menus. Only a player without
+  one, or whose controller is gone, can be given another: A on it, after the hint. What a pretend Xbox copy repeats does not count (`Knock`).
+- A character belongs to its name, not to the player's number (`People`, `Identity`): player 2 of last time can be player 4 now.
+- A run played alone (`TogetherScene`, `SoloRun`): it is saved, copied to `before-coop`, and goes on in a server of its own. That keeps the slot up to date, so its player can
+  go on alone afterwards; the others' heroes wait in `coop-gameN.dat`. Not for daily runs and challenges. If player 1 lies fallen when they leave, the slot is as it was before that.
+- Developer keys: F9 goes on to the next of four pretended controllers; `SPDCOOP_SPLIT_SCREEN="x y width height"` is used as the screen.
+- Checks: `split`, `alone`, `SplitTest`, `EarsTest`, `KnockTest`, `PeopleTest`, `KeyGridTest`; in windows two, three and four players, hosting, joining another host, playing, leaving, closing,
+  joining later, coming back as another number, from a run alone and back to it, and fullscreen. In a hidden test window the first player's part stays white; on the screen it does not.
+
+### Like Minecraft's console edition, 2026-12-24
+
+- Two players have the upper and the lower half. "2 Player Split-Screen Vertical" in the first player's Display Settings puts them side by side, also during a game.
+- Three have a quarter each, and the last quarter is black. Whoever joins takes the lowest free number, and the parts go by the numbers.
+- The Splitscreen window has four fields where the parts of the window will be: A joins, A again goes on.
+- Any button on a free controller shows "Press Start to join game" in a small panel, and Start then joins. So Start alone takes two presses.
+- Everybody's name is at the upper right of their part. Players 2 to 4 have "Exit Game" in their pause menu, which closes their part.
+- A small window grows for two players (`Panes.roomy`), and is as before afterwards, unless it was moved.
+- Not known of the console edition, so left as it was: what it says when a controller is unplugged. Its two presses of Start are from one guide only.
+- Splitscreen needs the controller mod. Without it the button, the setting and joining later are not there.
+- Checks: `SplitTest`; in hidden windows the four fields, two and three players, leaving, and the switch during a game. The growing window only by its test.
+
+### Together with main and the tutorial, 2026-12-24
+
+- The branch has main's new sounds and the tutorial with its bots. The hints for the better soundtrack (`SoundCue`, `DropSound`) reach player 1's window from
+  the others like any sound. From another floor the game's own sounds are kept, and the hints are left out.
+- Nobody can join with another controller while the tutorial is on.
+- On a narrow screen the boxes for healing and throwing lay over the upper row of quickslots. They end before it now.
+
+Not checked: real controllers, vibration, sound by ear, slower computers with four players.
+With a controller, chat can only be written in the lobby.
+
+### Mods that need others, and Enhanced Audio, 2026-12-24
+
+- Splitscreen is a mod of its own (`splitscreen/`). It needs the co-op mod and the controller mod. The co-op mod knows only `LocalPlayers`, which does nothing without it.
+- `Requirements` in the loader reads every mod before Fabric does, and leaves out those that need one that is not there, also by way of another. The co-op mod needs real-time combat.
+  The game says so once when it starts (`WndNeeds`), the list of mods has "Off. Needs ...", and the title screen counts them. A server prints it.
+- Without `api` or `base` nothing of ours could say so in the game, so the loader does, and ends. A wrong version is still Fabric's to report.
+- The names of the mods are in their `fabric.mod.json`. The loader has them too, for those that are not there; a test compares them.
+- The better soundtrack is the Enhanced Audio mod, with "Better SFX", "Better Ambience" and "Better Music". Whoever had it on has all three on. The folder and the id are as before,
+  the file is `enhanced-audio`. The hints about sounds (`SoundCue`, `DropSound`) stay in `realtime/`, because a host sends them.
+- The dungeon's quiet and the drips are ambience; the menu, the pieces that come and go, the boss and the piano on the way down are music.
+- "Ambient Volume" works, and is only there with that mod. It begins where the music's volume was, and Mute Music does not mute it.
+- Test windows play to no sound device (`ALSOFT_DRIVERS=null`), whatever their settings say.
+- Checks: `RequirementsTest`, `ModsTest`, all headless parts; in hidden windows without real time, controller, co-op and enhanced audio, three players, joining a run alone, and each switch. Not by ear.
+
 ### To try with a real controller
+
+Items 5 and 9 are for the Modern preset. With Classic, R3 switches Auto / Manual at once and Menu only pauses.
 
 1. Inventory: L2 and R2 go between quick items, worn and bag; L1 and R1 change the bag.
 2. X on a bag item: into the first free slot; on an item in a slot: out. With all of them full: pick one to replace.
 3. The same with "Item Wheel Only": the wheel opens to pick a part, all can be reached with the stick.
 4. L1 and R1 go through the quickslots only, the top row and then the lower one.
-5. Hold Y: quick menu. L4: nothing, unless it was given something. R3: Auto / Manual in the dungeon.
+5. Hold Y: quick menu. L4: nothing, unless it was given something. R3 in the dungeon: the class ability.
 6. L3 in the inventory: examine, again to search. R3 there: Wait, and in a network game AFK and back.
 7. Next to an enemy in a network game the "Wait" hint is faded.
 8. R2: tap to lock on, left stick from enemy to enemy, R2 or A to throw, B to cancel. Hold R2 for the wheel. How fast a held stick steps.
+9. Hold View for the journal, hold Menu for Auto / Manual. How strong the ticks feel, the sticky cursor, and Step Speed.

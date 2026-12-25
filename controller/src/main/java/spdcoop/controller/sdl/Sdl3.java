@@ -48,6 +48,8 @@ public interface Sdl3 extends Library {
 	int SDL_GetNumJoystickAxes(Pointer joystick);
 	int SDL_GetNumJoystickButtons(Pointer joystick);
 	int SDL_GetNumJoystickHats(Pointer joystick);
+	/** How SDL reads this controller, to be freed. Null for one it doesn't know. */
+	Pointer SDL_GetGamepadMapping(Pointer gamepad);
 	short SDL_GetJoystickAxis(Pointer joystick, int axis);
 	byte SDL_GetJoystickButton(Pointer joystick, int button);
 	byte SDL_GetJoystickHat(Pointer joystick, int hat);

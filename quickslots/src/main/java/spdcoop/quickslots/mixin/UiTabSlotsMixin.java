@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import spdcoop.base.ui.Choice;
 import spdcoop.base.ui.Rows;
 import spdcoop.base.ui.SlotBar;
+import spdcoop.quickslots.SlotRoom;
 
 /** How many extra quickslots there are, and whether they are stacked: after the rows the base mod has put in order. */
 @Mixin(targets = "com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings$UITab")
@@ -21,6 +22,7 @@ abstract class UiTabSlotsMixin extends Component {
 
 	@Inject(method = "createChildren", at = @At("TAIL"))
 	private void spdcoop$slots(CallbackInfo ci) {
+		SlotRoom.begin();
 		add(spdcoop$rows = new Choice("Quick Slots", () -> SlotBar.inOneRow() ? 1 : 0, i -> {
 			SlotBar.inOneRow(i == 1);
 			spdcoop$show();

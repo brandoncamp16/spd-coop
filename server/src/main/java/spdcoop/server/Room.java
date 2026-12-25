@@ -33,6 +33,7 @@ import spdcoop.realtime.RealTime;
 import spdcoop.realtime.RtActor;
 import spdcoop.realtime.RtHero;
 import spdcoop.server.headless.Stage;
+import spdcoop.server.headless.StoredItems;
 
 /**
  * One floor of one run, running the real game rules with no window and on a clock of its own.
@@ -257,7 +258,8 @@ public final class Room {
 
 	/**
 	 * Gets a fallen hero of this floor back on their feet. What they do not keep waits in a backpack
-	 * where they fell, which works as after an ankh in the original.
+	 * where they fell, which works as after an ankh in the original. Nothing goes into a bag until that one is
+	 * found, so a hero who falls again before that has nothing more to lose: the first backpack stays as it is.
 	 *
 	 * @param out whether an earlier backpack of theirs is still lying somewhere
 	 * @param pack made if this fall leaves one, and returned then
@@ -283,7 +285,7 @@ public final class Room {
 				if (lost != null) lost.detach();
 				for (Item i : h.belongings) if (i != null) i.keptThoughLostInvent = false;
 				h.updateHT(false);
-			} else if (!all) {
+			} else if (!all && !out) {
 				level.drop(left[0] = pack, fell);
 			}
 			if (how != Rise.ANKH) h.HP = Math.max(1, h.HT / 2);
@@ -331,18 +333,10 @@ public final class Room {
 	/** A floor can change under someone who lies there: a boss builds walls, the ground falls in. */
 	void rest(Hero h) { h.pos = Reviving.resting(level, h.pos); }
 
-	/** Takes this hero's backpack off the floor, and says whether there was one. */
-	boolean dropPack(Hero h, boolean remove) {
-		for (Heap heap : level.heaps.valueList()) {
-			for (Item i : new ArrayList<>(heap.items)) {
-				if (!(i instanceof Backpack b) || !b.of(h)) continue;
-				if (remove) {
-					kept = null;
-					withGlobals(() -> heap.remove(i));
-				}
-				return true;
-			}
-		}
+	/** Whether this hero's backpack lies on this floor. */
+	boolean holdsPack(Hero h) {
+		for (Heap heap : level.heaps.valueList()) for (Item i : heap.items) if (i instanceof Backpack b && b.of(h)) return true;
+		if (level instanceof StoredItems s) for (Item i : s.spdcoop$stored()) if (i instanceof Backpack b && b.of(h)) return true;
 		return false;
 	}
 
@@ -361,6 +355,29 @@ public final class Room {
 			out[0] = Saves.bytes(b);
 		});
 		if (heroes.isEmpty()) kept = out[0];
+		return out[0];
+	}
+
+	/** The floor as it is saved in a run that is played alone: there every clock starts at zero. */
+	byte[] alone() {
+		byte[][] out = {null};
+		withGlobals(() -> {
+			float now = Actor.now();
+			List<RtActor> parts = new ArrayList<>();
+			for (Mob m : level.mobs) {
+				parts.add((RtActor) m);
+				for (Buff x : m.buffs()) parts.add((RtActor) x);
+			}
+			for (Actor a : level.blobs.values()) parts.add((RtActor) a);
+			for (RtActor a : parts) a.spdcoop$rtTime(a.spdcoop$rtTime() - now);
+			try {
+				Bundle b = new Bundle();
+				b.put(FLOOR, level);
+				out[0] = Saves.bytes(b);
+			} finally {
+				for (RtActor a : parts) a.spdcoop$rtTime(a.spdcoop$rtTime() + now);
+			}
+		});
 		return out[0];
 	}
 
@@ -506,6 +523,7 @@ public final class Room {
 		Stage.sink = sink;
 		Stage.turn = this::turn;
 		Stage.party = this::heroes;
+		Stage.gather = this::gather;
 		try {
 			if (!heroes.isEmpty()) about(heroes.get(0));
 			what.run();
@@ -514,6 +532,7 @@ public final class Room {
 			Stage.sink = null;
 			Stage.turn = null;
 			Stage.party = null;
+			Stage.gather = null;
 			RealTime.use(before);
 			globals.harvest();
 		}
@@ -534,6 +553,22 @@ public final class Room {
 
 	/** Whether the rules can be about this hero: up, and at the keyboard. */
 	private static boolean present(Hero h) { return h.isAlive() && !((RtHero) h).spdcoop$afk(); }
+
+	/** A boss has rebuilt the floor. Heroes, standing or fallen, who cannot walk to {@code at} from where they are get a place near it. */
+	private void gather(int at) {
+		PathFinder.buildDistanceMap(at, level.passable);
+		List<Hero> lost = new ArrayList<>();
+		for (Hero h : heroes) if (PathFinder.distance[h.pos] == Integer.MAX_VALUE) lost.add(h);
+		for (Hero h : lost) {
+			h.pos = -1;
+			h.pos = freeCell(at);
+			if (h.sprite != null) h.sprite.place(h.pos);
+			if (!h.isAlive()) continue;
+			h.interrupt();
+			((RtHero) h).spdcoop$tapped(-1);
+			turn(h, Dungeon::observe);
+		}
+	}
 
 	/** A hero who is back may find somebody else standing where they stood. */
 	void back(Hero h) {

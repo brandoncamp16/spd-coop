@@ -78,6 +78,8 @@ enum Clip {
 	/** Take 0 is the clean one. */
 	String file(int take) { return name + TAKES[take] + ".ogg"; }
 
-	/** What is heard underfoot goes by the volume of the game's sounds, everything else by that of its music. */
-	boolean underfoot() { return this == GRASS; }
+	/** Which of the player's three volumes it goes by, and which of the three switches it belongs to. */
+	enum Kind { SOUND, AMBIENCE, MUSIC }
+
+	Kind kind() { return this == GRASS ? Kind.SOUND : this == SILENT ? Kind.AMBIENCE : Kind.MUSIC; }
 }

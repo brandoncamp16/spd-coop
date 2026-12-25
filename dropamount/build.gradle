@@ -1,5 +1,6 @@
 dependencies {
     compileOnly files(rootProject.gameJar)
+    compileOnly project(':api')
     compileOnly "net.fabricmc:fabric-loader:$fabric_loader"
     compileOnly "net.fabricmc:sponge-mixin:$mixin"
 }

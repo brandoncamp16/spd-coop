@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import spdcoop.soundtrack.Soundtrack;
 
-/** Keeps the original player silent while the better soundtrack is on, and drives ours. */
+/** Keeps the original player silent while better music is on, and drives ours. */
 @Mixin(Music.class)
 abstract class MusicMixin {
 	@Shadow private float volume;

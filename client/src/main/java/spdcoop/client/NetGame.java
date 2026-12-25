@@ -1,9 +1,5 @@
 package spdcoop.client;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import spdcoop.realtime.Pace;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -15,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -24,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
@@ -31,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -55,26 +54,29 @@ import spdcoop.api.GameRules;
 import spdcoop.api.HeroControl;
 import spdcoop.api.HeroControls;
 import spdcoop.api.Thrown;
+import spdcoop.base.tutorial.Practice;
 import spdcoop.dropamount.DropAmount;
 import spdcoop.net.Codec;
 import spdcoop.net.Deltas;
 import spdcoop.net.Message;
-import spdcoop.net.Messages;
 import spdcoop.net.Messages.Delta;
+import spdcoop.net.Messages;
 import spdcoop.net.ProtocolException;
+import spdcoop.realtime.Acts;
+import spdcoop.realtime.ClassButton;
 import spdcoop.realtime.Combat;
 import spdcoop.realtime.Heal;
 import spdcoop.realtime.HealWheel;
+import spdcoop.realtime.Pace;
 import spdcoop.realtime.Ranged;
 import spdcoop.realtime.RangedWheel;
-import spdcoop.realtime.Acts;
 import spdcoop.realtime.RealTime;
-import spdcoop.realtime.logic.Move;
 import spdcoop.realtime.RtHero;
 import spdcoop.realtime.Settings;
+import spdcoop.realtime.logic.Move;
+import spdcoop.realtime.mixin.ActorStatics;
 import spdcoop.realtime.ui.TurnList;
 import spdcoop.realtime.ui.TurnTrack;
-import spdcoop.realtime.mixin.ActorStatics;
 import spdcoop.server.Carried;
 import spdcoop.server.FloorNews;
 import spdcoop.server.Saves;
@@ -146,6 +148,31 @@ public final class NetGame {
 	/** Whether this window is showing a network game. */
 	public static boolean active() { return current != null; }
 
+	/** Where the first player's game is, once they are in its lobby. May block. */
+	public interface FirstPlayer {
+		int port() throws IOException;
+	}
+
+	/** The window of a further player on this computer goes into the first one's game. */
+	public static Window guest(String host, FirstPlayer first, String name, String password, HeroClass hero) {
+		return new WndConnecting("Waiting for player 1...", new Arrival(() -> WsConnection.connect(host, first.port(), 10_000), name, password, hero, List.of()), null, null);
+	}
+
+	/** Everybody who is in the game or in its lobby. */
+	public static List<Messages.Party.Member> people() { return current == null ? Arrival.people() : current.members; }
+
+	/** Whether this window's own server has the game. */
+	public static boolean hosting() { return HostProcess.running(); }
+
+	/** The seed of the dungeon that this player is in, or that their own server goes on with. 0 if it is not known, or a new one. */
+	public static long run() { return current != null ? Dungeon.seed : hosting() ? HostProcess.run() : 0; }
+
+	/** The floor that a player of this name is on, or 0. */
+	public static int floorOf(String name) {
+		if (current != null) for (Messages.Party.Member m : current.members) if (m.name().equalsIgnoreCase(name.strip())) return m.depth();
+		return 0;
+	}
+
 	public static String takeNotice() {
 		String n = notice;
 		notice = null;
@@ -154,6 +181,28 @@ public final class NetGame {
 
 	/** Shows the floor in {@code s} and starts playing on it. */
 	static void start(WsConnection conn, int playerId, int heroId, Messages.Snapshot s, HeroClass cls, List<String> greetings) throws IOException {
+		if (!(Game.scene() instanceof GameScene)) {
+			load(conn, playerId, heroId, s, cls, greetings);
+			ShatteredPixelDungeon.switchScene(GameScene.class);
+			return;
+		}
+		// From the practice room: that dungeon screen could not cope with another hero, so it goes first.
+		Game.switchScene(GameScene.class, new Game.SceneChangeCallback() {
+			@Override public void beforeCreate() {
+				try {
+					load(conn, playerId, heroId, s, cls, greetings);
+				} catch (IOException | RuntimeException e) {
+					Game.reportException(e);
+					notice = "The host's game could not be loaded.";
+					conn.close(1000, "left");
+					Dungeon.hero = null; // the dungeon screen then goes to the title screen by itself
+				}
+			}
+			@Override public void afterCreate() {}
+		});
+	}
+
+	private static void load(WsConnection conn, int playerId, int heroId, Messages.Snapshot s, HeroClass cls, List<String> greetings) throws IOException {
 		leave();
 		// Anything solo play still had to write goes out now; nothing is written until this game ends.
 		Badges.saveGlobal();
@@ -183,7 +232,7 @@ public final class NetGame {
 		loaded();
 		RealTime.replica = this::frame;
 		HeroControls.set(new NetControl());
-		boolean hosting = HostProcess.running();
+		boolean hosting = HostProcess.running() && !Practice.on(); // what the bots are at is not up to the player
 		if (hosting) Settings.newGame(); // the server was started with what was picked last
 		GameRules.set(new GameRules() {
 			@Override public Role role() { return hosting ? Role.HOSTING : Role.JOINED; }
@@ -192,7 +241,6 @@ public final class NetGame {
 		Thread t = new Thread(this::ping, "net-ping");
 		t.setDaemon(true);
 		t.start();
-		ShatteredPixelDungeon.switchScene(GameScene.class);
 	}
 
 	/** A floor has just been read: these are its creatures. */
@@ -264,6 +312,9 @@ public final class NetGame {
 		Journal.loadGlobal();
 		g.conn.close(1000, "left");
 		HostProcess.stop();
+		LocalPlayers.mod.stop();
+		HostProcess.settle();
+		GamesInProgress.setUnknown(g.slot);
 	}
 
 	/** Keeps the connection alive even while the window is minimised and draws nothing. */
@@ -293,6 +344,18 @@ public final class NetGame {
 		if (current.lookedAway()) return;
 		current.send(new Messages.Act(cell % w, cell / w));
 		current.steps.asked(RealTime.replicaTime);
+	}
+
+	/**
+	 * A click on this cell of the dungeon. With attacks by hand it strikes a friend who stands there within reach.
+	 * True if it did; every other click is an ordinary one.
+	 */
+	public static boolean strike(int cell) {
+		Hero h = Dungeon.hero;
+		if (current == null || current.watched >= 0 || h == null || !h.isAlive() || Settings.attackMode() != AttackMode.MANUAL) return false;
+		if (!(Actor.findChar(cell) instanceof Hero friend) || friend == h || !friend.isAlive() || ((RtHero) friend).spdcoop$afk() || !h.canAttack(friend)) return false;
+		current.send(new Messages.Target(friend.id()));
+		return true;
 	}
 
 	/** Whether the hero's last step is still going on, so that a held key must not ask for another yet. */
@@ -985,9 +1048,12 @@ public final class NetGame {
 		@Override public void rangedWheel() { RangedWheel.open(); }
 		@Override public boolean rangedAims() { return Ranged.aims(); }
 		@Override public boolean locksOn() { return Ranged.locksOn(); }
+		@Override public boolean classItem() { return ClassButton.press(); }
 		@Override public void attackMode(AttackMode mode) { Settings.attackMode(mode); }
 		@Override public AttackMode attackMode() { return Settings.attackMode(); }
 		@Override public boolean realTime() { return true; }
 		@Override public boolean canWait() { return NetGame.canWait(); }
+		@Override public boolean watching() { return NetGame.watching(); }
+		@Override public void watchNext(int dir) { NetGame.watchNext(dir); }
 	}
 }

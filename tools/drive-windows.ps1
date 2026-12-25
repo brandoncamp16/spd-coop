@@ -8,6 +8,7 @@
 # The game's output is in run/player/mod/spd-coop/logs/latest.log.
 param([Parameter(Mandatory)][string]$Game, [Parameter(Mandatory)][string]$Steps)
 $ErrorActionPreference = 'Stop'
+$env:ALSOFT_DRIVERS = 'null' # nothing is heard, whatever the settings say
 $Game = (Resolve-Path $Game).Path
 $root = Split-Path $PSScriptRoot
 $out = "$root\run\player"

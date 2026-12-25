@@ -40,7 +40,7 @@ public final class GlyphArt {
 	public static int[][] draw(String input, Family family, boolean known) {
 		if (input == null || input.isEmpty()) return null;
 		if (!known && family != null) {
-			String g = PadNames.guess(input);
+			String g = PadNames.guess(input, family);
 			if (g != null) return draw(g, family, true);
 		}
 		char kind = input.charAt(0), end = input.charAt(input.length() - 1);

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import spdcoop.api.Difficulty;
+import spdcoop.base.tutorial.Tutorials;
 import spdcoop.base.ui.Choice;
 import spdcoop.base.ui.Heading;
 import spdcoop.base.ui.Rows;
@@ -32,11 +33,11 @@ import spdcoop.server.ws.WsConnection;
  * and only one of them is ever being typed into.
  */
 public final class WndMultiplayer extends WndTabbed {
-	private static final int ROW = 16, EDIT = 33, SHOWN = 4;
+	private static final int ROW = 16, EDIT = 33, SHOWN = 4, TUTORIAL = 38;
 	/** Room between the last row and the tabs. */
 	private static final int END = 6;
 	private static final int GREY = 0xB0B0A4, PALE = 0xE0C8C0;
-	static final String NAME = "spdcoop_name", CLASS = "spdcoop_class", ADDRESS = "spdcoop_address",
+	public static final String NAME = "spdcoop_name", CLASS = "spdcoop_class", ADDRESS = "spdcoop_address",
 			PORT = "spdcoop_port", OPEN = "spdcoop_open", LISTED = "spdcoop_listed";
 	/** Kept while the game runs, never written to disk. */
 	private static String password = "";
@@ -65,12 +66,29 @@ public final class WndMultiplayer extends WndTabbed {
 		ColorBlock line = new ColorBlock(1, 1, 0xFF000000);
 		add(line);
 		float top = new Rows(wide).title(title, line).bottom() + 1;
+		RedButton tutorial = new RedButton("Tutorial", 6) {
+			@Override protected void onClick() {
+				WndMultiplayer.this.hide();
+				Tutorials.begin(CoopTutorial.class);
+			}
+		};
+		tutorial.setRect(wide - TUTORIAL, 0, TUTORIAL, line.y - 1);
+		add(tutorial);
 
 		nameBox = new FieldBox(fields, "Name", WndMultiplayer::name, Protocol.NAME_MAX, v -> GameSettings.put(NAME, v), false, true);
 		add(nameBox);
 		HeroBox hero = new HeroBox();
 		add(hero);
 		top = pair(top, ROW, nameBox, hero) + 1;
+		RedButton here = LocalPlayers.mod.button(() -> {
+			fields.stop();
+			hide();
+		});
+		if (here != null) {
+			here.setRect(0, top, wide, ROW);
+			add(here);
+			top = here.bottom() + 1;
+		}
 
 		add(joinPage);
 		add(hostPage);
@@ -329,10 +347,14 @@ public final class WndMultiplayer extends WndTabbed {
 	}
 
 	private static void connecting(String message, String host, int port, String name) {
+		LocalPlayers.mod.begin(host, port, password, name());
 		ShatteredPixelDungeon.scene().addToFront(new WndConnecting(message,
 				new Arrival(() -> WsConnection.connect(host, port, 10_000), name(), password, heroClass(), List.of()),
 				() -> askPassword(host, port, name),
-				() -> RememberedGames.played(name, host, port)));
+				() -> {
+					RememberedGames.played(name, host, port);
+					LocalPlayers.mod.joined();
+				}));
 	}
 
 	private static void askPassword(String host, int port, String name) {
@@ -380,10 +402,11 @@ public final class WndMultiplayer extends WndTabbed {
 			greetings.add("Hosting for this computer only, port " + port + ".");
 		}
 		hide();
+		LocalPlayers.mod.begin("127.0.0.1", port, pass, name());
 		ShatteredPixelDungeon.scene().addToFront(new WndConnecting("Starting the game...",
 				new Arrival(() -> WsConnection.connect("127.0.0.1", HostProcess.start(port, pass, open, room, fresh), 10_000),
 						name(), pass, heroClass(), greetings),
-				null, null));
+				null, LocalPlayers.mod::joined));
 	}
 
 	@Override
@@ -398,7 +421,7 @@ public final class WndMultiplayer extends WndTabbed {
 		super.destroy();
 	}
 
-	private static String name() { return GameSettings.getString(NAME, "Player"); }
+	public static String name() { return GameSettings.getString(NAME, "Player"); }
 	private static int port() { return GameSettings.getInt(PORT, ServerMain.DEFAULT_PORT); }
 	private static boolean open() { return GameSettings.getBoolean(OPEN, false); }
 	/** Whether a game that others can reach also tells them that it is there. */
@@ -411,7 +434,7 @@ public final class WndMultiplayer extends WndTabbed {
 		return colon > 0 && a.indexOf(':') == colon ? a.substring(0, colon) : a;
 	}
 
-	static HeroClass heroClass() {
+	public static HeroClass heroClass() {
 		String saved = GameSettings.getString(CLASS, HeroClass.WARRIOR.name());
 		for (HeroClass c : HeroClass.values()) if (c.name().equals(saved)) return c;
 		return HeroClass.WARRIOR;

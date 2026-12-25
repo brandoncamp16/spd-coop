@@ -18,12 +18,13 @@ import java.util.Set;
 final class Speakers implements Deck {
 	private static final class Voice {
 		final Music music;
-		final boolean loop, underfoot;
+		final boolean loop;
+		final Clip.Kind kind;
 		boolean held;
 		float level;
 
 		Voice(Music music, Clip clip, boolean loop, float level) {
-			underfoot = clip.underfoot();
+			kind = clip.kind();
 			this.music = music;
 			this.loop = loop;
 			this.level = level;
@@ -39,7 +40,7 @@ final class Speakers implements Deck {
 	private Music drip;
 	private byte[] water;
 	private boolean dry;
-	private float volume, underfoot;
+	private float music, ambience, sounds;
 	private boolean paused;
 
 	@Override
@@ -66,7 +67,16 @@ final class Speakers implements Deck {
 		v.music.setVolume(loud(v));
 	}
 
-	private float loud(Voice v) { return (v.underfoot ? underfoot : volume) * v.level * Loudness.USUAL; }
+	private float loud(Voice v) { return volume(v.kind) * v.level * Loudness.USUAL; }
+
+	private float volume(Clip.Kind kind) {
+		return switch (kind) {
+			case SOUND -> sounds;
+			case AMBIENCE -> ambience;
+			case MUSIC -> music;
+		};
+	}
+
 
 	@Override
 	public void hold(Clip clip, boolean held) {
@@ -84,7 +94,7 @@ final class Speakers implements Deck {
 			if (water == null) water = new Recording("water_dripping.wav").readBytes();
 			endDrip();
 			drip = Gdx.audio.newMusic(new Recording("water_dripping.wav", Wave.cut(water, from, Drips.SECONDS, 0.4f, Loudness.WATER)));
-			drip.setVolume(volume * Loudness.USUAL);
+			drip.setVolume(ambience * Loudness.USUAL);
 			if (!paused) drip.play();
 		} catch (RuntimeException e) {
 			dry = true;
@@ -103,13 +113,14 @@ final class Speakers implements Deck {
 		if (v != null) v.music.dispose();
 	}
 
-	/** Follows the volumes of the game's music and of its sounds, and its pause while the window is minimized. */
-	void follow(float volume, float underfoot, boolean paused) {
-		if (volume != this.volume || underfoot != this.underfoot) {
-			this.volume = volume;
-			this.underfoot = underfoot;
+	/** Follows the player's volumes, 0 for what is off, and the game's pause while the window is minimized. */
+	void follow(float music, float ambience, float sounds, boolean paused) {
+		if (music != this.music || ambience != this.ambience || sounds != this.sounds) {
+			this.music = music;
+			this.ambience = ambience;
+			this.sounds = sounds;
 			for (Voice v : voices.values()) v.music.setVolume(loud(v));
-			if (drip != null) drip.setVolume(volume * Loudness.USUAL);
+			if (drip != null) drip.setVolume(ambience * Loudness.USUAL);
 		}
 		if (paused != this.paused) {
 			this.paused = paused;

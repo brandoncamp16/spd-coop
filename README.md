@@ -16,9 +16,10 @@ do. The game's files are only read.
 | `net/` | Messages between players and host. Must stay browser-safe |
 | `server/` | Runs floors with no window and sends them to the players |
 | `client/` | The Multiplayer window, lobby and chat, hosting and joining |
+| `splitscreen/` | Up to four players on one computer, in one window |
 | `quickslots/` | Up to six more quickslots, stacked or in one long row |
 | `shopkeeper/` | Shopkeepers throw monsters out of the shop, and can be fought; beat one and his stock is free |
-| `soundtrack/` | "Better soundtrack" in the settings Audio tab: a second soundtrack, recorded by a player |
+| `soundtrack/` | The Enhanced Audio mod: "Better SFX", "Better Ambience" and "Better Music" in the settings Audio tab, recorded by a player |
 | `testkit/` | Plays the real rules with no window. Not shipped to players |
 | `tools/` | Repo checker, Windows launch test, local-model scripts |
 | `data/` | `balance.json`, taken from the online version |
@@ -41,6 +42,13 @@ computer" and a password; the others enter the address the host is shown, and wa
 there until everyone is ready and the first player starts the game. Who comes later sees in the lobby who is there and
 goes down when they like. Up to five players share one run, from the first floor to the Amulet. The
 connection is not encrypted, so use a network you trust.
+
+On one computer up to four can play, in one window. Press the menu button (Start) on another controller twice at any time, also in a
+run you play alone, and pick a character. Or choose **Splitscreen** under Multiplayer first. Splitscreen is a mod of
+its own, and needs the co-op mod and the controller mod.
+
+A mod can be left out by taking its file out of the `mods` folder. The co-op mod needs `realtime`, `dropamount`, `server` and `net`; all of ours
+need `api` and `base`. A mod whose requirements are missing stays off: the game says so when it starts, and the list of mods names what it needs.
 
 To run games on a computer nobody plays on, build the server download with `./gradlew distWindowsServer`
 and read the `README.txt` in it.
@@ -72,3 +80,5 @@ Write a mixin in a mod module and list it in that module's `*.mixins.json`. Pref
 injections over `@Overwrite`. Never copy a game class into this repo; `verify` fails if you do.
 
 Licence: GPL-3.0-or-later, like the game. This is an unofficial mod.
+
+The controller mod carries SDL 3 (zlib licence) and, on Windows, [libusb](https://github.com/libusb/libusb) (LGPL 2.1, unchanged; its licence is beside it in the jar).

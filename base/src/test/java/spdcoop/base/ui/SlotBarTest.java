@@ -21,6 +21,15 @@ class SlotBarTest {
 		assertEquals(9, SlotBar.columns(9, 6, 900, true));
 	}
 
+	@Test
+	void asManyExtraOnesToBeginWithAsFit() {
+		assertEquals(6, SlotBar.extraThatFit(900));
+		assertEquals(6, SlotBar.extraThatFit(219));
+		assertEquals(5, SlotBar.extraThatFit(218));
+		assertEquals(0, SlotBar.extraThatFit(120));
+		assertEquals(0, SlotBar.extraThatFit(40));
+	}
+
 	/** Never fewer in a row than the game itself shows there. */
 	@Test
 	void aNarrowScreenGetsMoreRows() {

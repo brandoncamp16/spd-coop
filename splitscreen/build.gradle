@@ -1,0 +1,15 @@
+// Several players on one computer, each with a controller. It builds on the co-op mod and the controller mod.
+dependencies {
+    compileOnly files(rootProject.gameJar)
+    compileOnly project(':api')
+    compileOnly project(':base')
+    compileOnly project(':net')
+    compileOnly project(':server')
+    compileOnly project(':client')
+    compileOnly "net.fabricmc:fabric-loader:$fabric_loader"
+    compileOnly "net.fabricmc:sponge-mixin:$mixin"
+    compileOnly "io.github.llamalad7:mixinextras-fabric:0.5.5"
+    testImplementation files(rootProject.gameJar)
+    testImplementation project(':api')
+    testImplementation project(':net')
+}

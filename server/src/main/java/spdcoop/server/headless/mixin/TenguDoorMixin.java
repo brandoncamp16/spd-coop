@@ -25,7 +25,7 @@ abstract class TenguDoorMixin {
 	private void spdcoop$waitForTheLastHero(CallbackInfo ci) {
 		PrisonBossLevel level = (PrisonBossLevel) (Object) this;
 		if (level.state() != PrisonBossLevel.State.START) return;
-		if (Stage.allInside == null || Stage.allInside.test(Dungeon.hero, DOOR_ROW)) return;
+		if (Stage.allInside == null || Stage.allInside.test(Dungeon.hero, cell -> cell / level.width() > DOOR_ROW)) return;
 		ci.cancel();
 	}
 }

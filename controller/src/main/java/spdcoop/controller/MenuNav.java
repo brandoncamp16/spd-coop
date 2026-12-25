@@ -3,6 +3,7 @@ package spdcoop.controller;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.HeroSelectScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -31,12 +32,10 @@ public final class MenuNav implements Signal.Listener<KeyEvent> {
 	private boolean framed;
 	private boolean used;
 
-	/** Registers the one listener; called when a menu scene is created. */
+	/** Registers the one listener, unless it is there. Called every frame: the game forgets all of them whenever a dungeon has loaded. */
 	public static void attach() {
-		if (instance == null) {
-			instance = new MenuNav();
-			KeyEvent.addKeyListener(instance);
-		}
+		if (instance == null) instance = new MenuNav();
+		KeyEvent.addKeyListener(instance);
 	}
 
 	@Override
@@ -69,15 +68,41 @@ public final class MenuNav implements Signal.Listener<KeyEvent> {
 		return true;
 	}
 
+	/** Another screen has opened. {@code frame}: the player sees at once where they are, and not only once they go somewhere. */
+	static void arrived(boolean frame) {
+		attach();
+		if (!frame || !ControllerHandler.controllerActive || Game.scene() instanceof InterlevelScene) return;
+		PadCursor.hide(); // left over from the dungeon
+		instance.focus = focus(Game.scene());
+		instance.framed = true;
+	}
+
 	private static Focus focus(Group s) {
 		if (s instanceof AlchemyScene) return new Focus(s, all -> all, MenuNav::ingredients, (all, from) -> all, true);
 		return new Focus(s, s instanceof TitleScene ? MenuNav::wide : s instanceof HeroSelectScene ? MenuNav::heroSelect : all -> all, MenuNav::first);
 	}
 
-	/** Keeps the frame on its button while the screen changes. Called every frame. */
+	/** Marks what the mouse is on. A controller goes on from there. */
+	private static void hover(Group s) {
+		if (hasWindow(s)) {
+			hideFrame();
+			return;
+		}
+		if (instance.focus == null || instance.focus.root() != s) {
+			instance.focus = focus(s);
+			instance.framed = false;
+		}
+		instance.framed |= instance.focus.hover();
+	}
+
+	/** Keeps the frame on its button while the screen changes, or under the mouse. Called every frame. */
 	static void refresh() {
 		if (instance == null) return;
 		Group s = Game.scene();
+		if (!ControllerHandler.controllerActive) {
+			hover(s);
+			return;
+		}
 		// The alchemy table is played like the inventory: the player sees at once where they are.
 		if (s instanceof AlchemyScene && ControllerHandler.controllerActive && (instance.focus == null || instance.focus.root() != s)) {
 			instance.focus = focus(s);

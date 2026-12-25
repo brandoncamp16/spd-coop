@@ -16,13 +16,14 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.CeremonialCandle;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.utils.PathFinder;
 import java.util.ArrayList;
 import spdcoop.api.Thrown;
 
 /**
  * A hero picks up whatever they walk over, without stopping, and what they threw themselves also from the cells
- * beside them. What doesn't fit in the bag stays where it is, and so does what another hero threw.
+ * beside them, unless they lie in a door. What doesn't fit in the bag stays where it is, and so does what another hero threw.
  */
 public final class PickUp {
 	private PickUp() {}
@@ -32,9 +33,12 @@ public final class PickUp {
 		sweep(hero, hero.pos, false);
 		for (int by : PathFinder.NEIGHBOURS8) {
 			int cell = hero.pos + by;
-			if (cell >= 0 && cell < Dungeon.level.length() && Dungeon.level.adjacent(hero.pos, cell) && !Dungeon.level.solid[cell]) sweep(hero, cell, true);
+			if (cell >= 0 && cell < Dungeon.level.length() && Dungeon.level.adjacent(hero.pos, cell) && !Dungeon.level.solid[cell] && !doorway(cell)) sweep(hero, cell, true);
 		}
 	}
+
+	/** What lies in a door holds it open, so it stays there until somebody steps on it. */
+	private static boolean doorway(int cell) { return Dungeon.level.map[cell] == Terrain.DOOR || Dungeon.level.map[cell] == Terrain.OPEN_DOOR; }
 
 	private static void sweep(Hero hero, int cell, boolean own) {
 		Heap heap = Dungeon.level.heaps.get(cell);

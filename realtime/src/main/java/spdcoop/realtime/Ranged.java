@@ -19,6 +19,7 @@ import com.watabou.input.GameAction;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import spdcoop.api.Feel;
 import spdcoop.realtime.mixin.StaffAccess;
 
 /**
@@ -126,14 +127,22 @@ public final class Ranged {
 		Hero h = Dungeon.hero;
 		if (h == null || !h.isAlive()) return;
 		Item item = next(h);
-		if (item == null) GLog.w(known(h).isEmpty() ? "You have nothing to throw or shoot." : "Nothing left of that. Hold the button to choose something else.");
-		else take(item);
+		if (item != null) {
+			take(item);
+			return;
+		}
+		GLog.w(known(h).isEmpty() ? "You have nothing to throw or shoot." : "Nothing left of that. Hold the button to choose something else.");
+		Feel.refused.run();
 	}
 
 	/** Aims this item, and no other. */
 	public static void take(Item item) {
-		if (empty(item)) GLog.w("No charge left.");
-		else begin(item, false);
+		if (!empty(item)) {
+			begin(item, false);
+			return;
+		}
+		GLog.w("No charge left.");
+		Feel.refused.run();
 	}
 
 	/** The button went down while a throw may be going on. False if none is. */
@@ -213,6 +222,7 @@ public final class Ranged {
 		Char c = again && Lock.inSight(shotAt) ? shotAt : Lock.target();
 		if (c == null) return;
 		int cell = Lock.cell(c, using);
+		if (cell < 0) Feel.refused.run(); // something will stop it
 		firingAt = c; // the cell may be beside them
 		GameScene.handleCell(cell >= 0 ? cell : c.pos);
 		firingAt = null;
