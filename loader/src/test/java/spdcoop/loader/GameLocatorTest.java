@@ -91,6 +91,13 @@ class GameLocatorTest {
 	}
 
 	@Test
+	void theLinuxDownloadIsFound() throws IOException {
+		Files.writeString(Files.createDirectories(dir.resolve("lib/app")).resolve("desktop-9.9.9.jar"), "fake jar");
+		for (Path chosen : new Path[] {dir, dir.resolve("lib")})
+			assertTrue(assertThrows(GameLocator.NotFound.class, () -> GameLocator.check(chosen)).getMessage().contains("desktop-9.9.9.jar"));
+	}
+
+	@Test
 	void nothingBesideThatWorksIsNull() throws IOException {
 		Files.writeString(dir.resolve("small.jar"), "not the game");
 		Files.writeString(Files.createDirectories(dir.resolve("old/app")).resolve("desktop-1.0.jar"), "another version");

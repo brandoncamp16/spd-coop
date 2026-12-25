@@ -126,7 +126,7 @@ final class GameLocator {
 
 	private static Path findJar(Path path) {
 		if (Files.isRegularFile(path)) return path;
-		for (Path dir : new Path[] {path.resolve("app"), path.resolve("Contents/app"), path.resolve(MAC_APP).resolve("Contents/app"), path}) {
+		for (Path dir : new Path[] {path.resolve("app"), path.resolve("lib/app"), path.resolve("Contents/app"), path.resolve(MAC_APP).resolve("Contents/app"), path}) {
 			if (!Files.isDirectory(dir)) continue;
 			try (DirectoryStream<Path> s = Files.newDirectoryStream(dir, "desktop-*.jar")) {
 				for (Path p : s) return p;

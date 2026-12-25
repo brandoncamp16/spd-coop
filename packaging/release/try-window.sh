@@ -24,7 +24,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then # this ends every Java, so only on a m
   pkill java 2>/dev/null || { taskkill //F //IM javaw.exe; taskkill //F //IM java.exe; } > /dev/null 2>&1 || true
 fi
 [ $up = yes ] && [ $alive = yes ] && exit 0
-if grep -qi 'glfw.*\(NSGL\|WGL\|pixel format\|opengl\)\|OpenGL is not supported\|Failed to find a suitable\|OpenGL 2.0 or higher' seen/window.txt; then
+if grep -qi 'glfw.*\(NSGL\|WGL\|pixel format\|opengl\)\|OpenGL is not supported\|not appear to support OpenGL\|Failed to find a suitable\|OpenGL 2.0 or higher' seen/window.txt; then
   echo "::warning::This machine cannot draw the game. The window has to be tried by a person."
   exit 0
 fi
