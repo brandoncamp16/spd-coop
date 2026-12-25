@@ -13,6 +13,9 @@ of Shattered Pixel Dungeon 4.0.4 from its GitHub page.
 Players need the spd-coop mod, not this download. They click Multiplayer, enter
 your address, and then "Join game" or "List games".
 
+server.txt also has the rules of playing together: how soon enemies come back,
+rewards for every hero, tougher bosses, and a public dungeon that goes on.
+
 Type "help" for the commands. Every game is saved once a minute and when the
 server stops: type "stop", or close the window. Heroes and the runs they are in
 are in the folder "saves", and bans.txt says who may not join.

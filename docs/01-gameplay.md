@@ -107,6 +107,9 @@ Section 2 lists flaws. Until decided otherwise:
   identification (3), loot rolled for living heroes (6), unscaled bosses (7). Each gets a
   server setting, defaulting to the fork's behaviour.
 
+**Built 2026-12-24.** What all of it does now, with every number, is in `docs/07-multiplayer-scaling.md`. Playable monsters
+become a mod of their own later (brandoncamp16, 2026-12-24).
+
 ### How potions and scrolls scale
 
 Built 2026-12-22. All of it is in `server/.../PartyLoot.java`; solo play never runs it.

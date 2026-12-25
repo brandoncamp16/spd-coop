@@ -767,12 +767,9 @@ Not checked: two computers, the firewall prompt.
 
 ## What is left
 
-- Phase 5: playable monsters, and five people playing a run to its end. Everything else in the phase is built.
-- Co-op rules, one at a time: shared experience and the party's share of drops and of new floors are done; next are
-  faster respawns in co-op, and server settings for quest rewards, boss masks and crowns, and boss scaling.
-- Known gaps: going up stairs can need a second click; the Ghost's and the Imp's rewards are one for the party;
-  whether the Wandmaker's reward was taken is forgotten when the host ends; the original's public dungeon, where
-  things come back, is not built. What has not been tried by hand is listed in `STATUS.md`.
+- Phase 5: five people playing a run to its end. Playable monsters become a mod of their own, later.
+- What has not been tried by hand is listed in `STATUS.md`. Going up stairs with an enemy in sight takes a second click, as in the
+  original, so that nobody runs back up by accident.
 - Phases 6 (macOS and Linux) and 7 (web) are not started.
 
 ## UI rework (branch `ui-rework`). Started 2026-12-23
@@ -1182,7 +1179,6 @@ Not checked: two computers, the firewall prompt.
 - On a narrow screen the boxes for healing and throwing lay over the upper row of quickslots. They end before it now.
 
 Not checked: real controllers, vibration, sound by ear, slower computers with four players.
-With a controller, chat can only be written in the lobby.
 
 ### Mods that need others, and Enhanced Audio, 2026-12-24
 
@@ -1197,6 +1193,20 @@ With a controller, chat can only be written in the lobby.
 - "Ambient Volume" works, and is only there with that mod. It begins where the music's volume was, and Mute Music does not mute it.
 - Test windows play to no sound device (`ALSOFT_DRIVERS=null`), whatever their settings say.
 - Checks: `RequirementsTest`, `ModsTest`, all headless parts; in hidden windows without real time, controller, co-op and enhanced audio, three players, joining a run alone, and each switch. Not by ear.
+
+### Multiplayer finished (branch `finish-multiplayer`), 2026-12-25
+
+- `Rules`: what a host or `server.txt` can change. `Respawns`, `QuestRewards`, `BossHealth` and `Refill` carry them out. Every number is in
+  `docs/07-multiplayer-scaling.md`. The Rules button is on the Host page; a chat line says what is not as usual.
+- Two windows at the Ghost can no longer give the reward twice. Who has been rewarded is saved with the hero.
+- The public dungeon makes a boss's floor anew once everybody has left it, rather than put a boss back among the heroes: their fights change the floor.
+- A run won together is in each player's rankings and earns the badges for winning (`WonRun`). `Ended` brings the run's statistics.
+- Order 11 and 12: a window covers the dungeon there, or no longer. The host stands still for a player who is there alone.
+- Holding Back opens the chat with modern controls, with the keyboard for controllers. Classic is as before. "Chat" can be put on any button in both.
+- The game's congratulations after a first win were behind our Multiplayer button.
+- Protocol 10. **Everyone has to update together.**
+- Checks: `RulesTest`, the headless parts `scaling` and `public`, more in `end` and `alone`; in hidden windows the rules, a run won and its badges, and
+  the chat with a pretended controller. Not by hand: a public dungeon over a longer time, and whether the pace of enemies is right for a party.
 
 ### To try with a real controller
 

@@ -65,14 +65,15 @@ health, experience and a compass, and can be watched. A hero belongs to the play
 What one player can ask of the server is limited, and joining goes through a lobby with a chat. A kill's
 experience is shared with the heroes on the floor, and potions, scrolls and food grow in number with the party.
 
-Not yet: playing as a monster; the public dungeon of the other fork, whose items, chests and bosses
-come back; the co-op rules of `docs/01-gameplay.md` that are left — the faster co-op respawns, and the server settings for quest rewards (the Ghost and
-the Imp), mask and crown drops and boss scaling; rankings and badges for a run won together.
+Enemies come back within seconds once two play. The host or `server.txt` can have quest rewards, masks and crowns for each
+hero, bosses that grow with the party, and a public dungeon where items, chests and bosses come back. A run won together is in
+everybody's rankings. `docs/07-multiplayer-scaling.md` has every rule and number.
+
+Not yet: a run played to its end by several people. Playing as a monster will be a mod of its own.
 
 ## After phase 4
 
-- **Phase 5** (Release 3): the rest of the co-op rules (respawn pacing, the reward and boss
-  settings), then playable monsters, then a run played by hand with several people.
+- **Phase 5** (Release 3): a run played by hand with several people. Playable monsters come later, as a mod of their own.
 - **Phase 6**: macOS and Linux launch and runtime differences, controller drivers, packaging
   scripts, Docker file, install guide.
 - **Phase 7** (Release 4): TeaVM build, browser graphics and sound, speed; touch layout,

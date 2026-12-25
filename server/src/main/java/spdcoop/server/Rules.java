@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * What whoever runs a game can change about playing together. Each of these is the online version's way unless
- * they choose otherwise. {@code docs/11-multiplayer-scaling.md} says what they do, and what else grows with the party.
+ * they choose otherwise. {@code docs/07-multiplayer-scaling.md} says what they do, and what else grows with the party.
  *
  * @param fast enemies come back within seconds once two heroes play, rather than after 50 turns
  * @param rewards the Ghost, the Wandmaker and the Imp have something for every hero, rather than for one or two

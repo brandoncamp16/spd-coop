@@ -43,6 +43,8 @@ there until everyone is ready and the first player starts the game. Who comes la
 goes down when they like. Up to five players share one run, from the first floor to the Amulet. The
 connection is not encrypted, so use a network you trust.
 
+`docs/07-multiplayer-scaling.md` says what grows with the number of players, and what a host can change under "Rules".
+
 On one computer up to four can play, in one window. Press the menu button (Start) on another controller twice at any time, also in a
 run you play alone, and pick a character. Or choose **Splitscreen** under Multiplayer first. Splitscreen is a mod of
 its own, and needs the co-op mod and the controller mod.
