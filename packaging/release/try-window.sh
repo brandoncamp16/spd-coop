@@ -6,7 +6,7 @@ jar=$(ls "$1"/spd-coop-*.jar) home="$PWD/home of the window"
 mkdir -p seen
 screen=(); [ "$(uname)" = Linux ] && screen=(xvfb-run -a -s "-screen 0 1280x800x24")
 if [ "$(uname)" = Linux ]; then sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null 2>&1; fi
-"${screen[@]}" java -Dspdcoop.silent=true "-Dspdcoop.home=$home" -Dspdcoop.profile=ci -jar "$jar" --quiet > seen/window.txt 2>&1 &
+${screen[@]+"${screen[@]}"} java -Dspdcoop.silent=true "-Dspdcoop.home=$home" -Dspdcoop.profile=ci -jar "$jar" --quiet > seen/window.txt 2>&1 &
 launcher=$!
 up=no
 for i in $(seq 60); do
@@ -17,6 +17,12 @@ done
 sleep 5
 [ "$(uname)" = Darwin ] && screencapture -x seen/window.png
 kill -0 $launcher 2>/dev/null && alive=yes || alive=no
+if [ "$(uname)" = Darwin ]; then # the first start as a player sees it, which also asks the system for the Shift key
+  java "-Dspdcoop.home=$PWD/home of the first start" -jar "$jar" > seen/first-start.txt 2>&1 &
+  sleep 12
+  screencapture -x seen/first-start.png
+  cat seen/first-start.txt
+fi
 grep -v '^	\|INFO' seen/window.txt | tail -40
 echo "first frame: $up, still running: $alive"
 kill $launcher 2>/dev/null
