@@ -11,7 +11,7 @@ import java.util.Random;
 /**
  * Decides what plays when. In the dungeon the silent ambience never stops; it is alone for a while,
  * then has one of the overlays on it, then is alone again. Every overlay is heard before any repeats, and half
- * of the time it is one of its corrupted takes.
+ * of the time it is one of its corrupted takes; some are never heard without that.
  */
 final class Score {
 	/** BETWEEN is a loading screen or a visit to the alchemy pot: what plays goes on. */
@@ -146,7 +146,7 @@ final class Score {
 			if ((left -= dt) <= 0) endOverlay(CUT);
 		} else if (mood == Mood.WANDER && (left -= dt) <= 0) {
 			Clip c = next();
-			overlay(c, c.corrupted > 0 && random.nextBoolean() ? 1 + random.nextInt(c.corrupted) : 0);
+			overlay(c, c.neverClean() || c.corrupted > 0 && random.nextBoolean() ? 1 + random.nextInt(c.corrupted) : 0);
 		}
 	}
 

@@ -25,7 +25,9 @@ class ScoreTest {
 		int corrupted, clean;
 		@Override public void start(Clip c, int take, boolean loop, float level) {
 			assertTrue(take >= 0 && take <= c.corrupted);
-			if (c.corrupted > 0) {
+			assertTrue(take > 0 || !c.neverClean(), c + " played clean");
+			assertTrue(Clip.class.getResource("/spdcoop/soundtrack/" + c.file(take)) != null, c.file(take));
+			if (c.corrupted > 0 && !c.neverClean()) {
 				if (take > 0) corrupted++;
 				else clean++;
 			}
