@@ -36,6 +36,7 @@ final class ShopkeeperCheck {
 	private ShopkeeperCheck() {}
 
 	static void run(Report r, Floors floors, Runnable tick) {
+		beforeTheHero(r);
 		for (int depth : new int[] {6, 11, 16, 20}) stats(r, floors, depth);
 		warning(r, floors);
 		pattern(r, floors, tick, 6);
@@ -45,6 +46,21 @@ final class ShopkeeperCheck {
 		win(r, floors, tick);
 		for (int depth : new int[] {6, 11, 16}) guards(r, floors, tick, depth);
 		save(r, floors);
+	}
+
+	/** A server reads the floors of a saved run first. Has to come before anything else asks for a region. */
+	private static void beforeTheHero(Report r) {
+		Hero hero = Dungeon.hero;
+		Dungeon.hero = null;
+		String wrong = "";
+		try {
+			for (int depth : new int[] {1, 6, 11, 16, 21}) new AngryShopkeeper(depth, false);
+		} catch (RuntimeException e) {
+			wrong = e.toString();
+		} finally {
+			Dungeon.hero = hero;
+		}
+		r.check("an angry shopkeeper is read before any hero", wrong.isEmpty(), wrong);
 	}
 
 	private static void stats(Report r, Floors floors, int depth) {

@@ -3,7 +3,7 @@
   "minVersion": "0.8.7",
   "package": "spdcoop.shopkeeper.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["ShopkeeperMixin", "ImpShopkeeperMixin", "CityBossAccess"],
+  "mixins": ["BaseSpeedAccess", "ShopkeeperMixin", "ImpShopkeeperMixin", "CityBossAccess"],
   "client": ["ShopkeeperMenuMixin", "WindowAccess"],
   "injectors": { "defaultRequire": 1 }
 }

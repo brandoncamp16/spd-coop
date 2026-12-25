@@ -93,6 +93,7 @@ public final class ServerMain {
 			System.exit(0);
 		} catch (IOException e) {
 			boolean save = e.getMessage() != null && e.getMessage().startsWith("The saved game");
+			if (e.getCause() != null) e.getCause().printStackTrace(); // for the log: what the player reads does not say why
 			System.err.println(save ? e.getMessage() : FAILED + port + ": " + e.getMessage());
 			System.exit(3);
 		}

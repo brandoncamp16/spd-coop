@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToIntFunction;
+import spdcoop.shopkeeper.mixin.BaseSpeedAccess;
 
 /**
  * The best of everything that can spawn on the four ordinary floors of one dungeon region.
@@ -57,7 +58,8 @@ public final class Region {
 			maxLevel = max(m -> m.maxLvl);
 			// Wraiths are all but untouchable. None are in the spawn rotation today; keep it that way here.
 			dodge = max(m -> m instanceof Wraith ? 0 : m.defenseSkill);
-			speed = (float) creatures.stream().mapToDouble(Mob::speed).max().orElse(1);
+			// Not speed(): that asks the hero, and a saved floor may be read before there is one.
+			speed = (float) creatures.stream().mapToDouble(m -> ((BaseSpeedAccess) m).spdcoop$baseSpeed()).max().orElse(1);
 			strongest = highestRoller(Mob::damageRoll);
 			toughest = highestRoller(Mob::drRoll);
 		} finally {
