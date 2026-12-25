@@ -17,21 +17,37 @@ done
 sleep 5
 [ "$(uname)" = Darwin ] && screencapture -x seen/window.png
 kill -0 $launcher 2>/dev/null && alive=yes || alive=no
+grep -v '^	\|INFO' seen/window.txt | tail -40
+echo "first frame: $up, still running: $alive"
+ended() { # this ends every Java, so only on a machine that is thrown away
+  [ "${GITHUB_ACTIONS:-}" = true ] || return 0
+  pkill java 2>/dev/null || { taskkill //F //IM javaw.exe; taskkill //F //IM java.exe; } > /dev/null 2>&1 || true
+  sleep 2
+}
+kill $launcher 2>/dev/null
+ended
 if [ "$(uname)" = Darwin ]; then # the first start as a player sees it, which also asks the system for the Shift key
   java "-Dspdcoop.home=$PWD/home of the first start" -jar "$jar" > seen/first-start.txt 2>&1 &
   sleep 12
   screencapture -x seen/first-start.png
   cat seen/first-start.txt
-fi
-grep -v '^	\|INFO' seen/window.txt | tail -40
-echo "first frame: $up, still running: $alive"
-kill $launcher 2>/dev/null
-if [ "${GITHUB_ACTIONS:-}" = true ]; then # this ends every Java, so only on a machine that is thrown away
-  pkill java 2>/dev/null || { taskkill //F //IM javaw.exe; taskkill //F //IM java.exe; } > /dev/null 2>&1 || true
+  ended
+  if grep -q 'Cannot ask for the Shift key' seen/first-start.txt; then exit 1; fi
 fi
 [ $up = yes ] && [ $alive = yes ] && exit 0
-if grep -qi 'glfw.*\(NSGL\|WGL\|pixel format\|opengl\)\|OpenGL is not supported\|not appear to support OpenGL\|Failed to find a suitable\|OpenGL 2.0 or higher' seen/window.txt; then
-  echo "::warning::This machine cannot draw the game. The window has to be tried by a person."
+[ "${GITHUB_ACTIONS:-}" = true ] || exit 1
+
+# Is it the machine? Then the game without any of ours fails here in the same way.
+first=(); [ "$(uname)" = Darwin ] && first=(-XstartOnFirstThread)
+game=$(cat "$home/config/game-path.txt")
+${screen[@]+"${screen[@]}"} java ${first[@]+"${first[@]}"} -jar "$game" > seen/plain-game.txt 2>&1 &
+sleep 20
+ended
+echo "--- the game without mods:"
+tail -40 seen/plain-game.txt
+why() { grep -m1 'Description :' "$1"; }
+if grep -q "Couldn't create window" seen/window.txt && [ -n "$(why seen/window.txt)" ] && [ "$(why seen/window.txt)" = "$(why seen/plain-game.txt)" ]; then
+  echo "::warning::This machine cannot draw the game, with or without mods: $(why seen/window.txt). The window has to be tried by a person."
   exit 0
 fi
 exit 1
