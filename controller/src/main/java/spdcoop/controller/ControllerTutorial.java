@@ -77,6 +77,7 @@ public final class ControllerTutorial implements TutorialPart {
 			case ABILITY -> has(PadAction.ABILITY) || !modern ? button(PadAction.ABILITY, "") : button(PadAction.MODE, "");
 			case JOURNAL -> has(PadAction.JOURNAL) || !modern ? button(PadAction.JOURNAL, "") : button(PadAction.HERO, "hold ");
 			case WAIT -> button(PadAction.MODE, "");
+			case CHAT -> has(PadAction.CHAT) || !modern ? button(PadAction.CHAT, "") : button(PadAction.BACK, "hold ");
 			case QUICK_MENU -> has(PadAction.QUICK) ? button(PadAction.QUICK, "") : button(PadAction.INVENTORY, "hold ");
 			case QUICKSLOT -> has(PadAction.SLOT_LEFT) && has(PadAction.SLOT_RIGHT) ? called(PadAction.SLOT_LEFT) + " and " + called(PadAction.SLOT_RIGHT) : "";
 		};

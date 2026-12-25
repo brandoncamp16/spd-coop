@@ -4,6 +4,7 @@ import spdcoop.api.AttackMode;
 import spdcoop.realtime.Pace;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -136,6 +137,8 @@ public final class GameServer implements AutoCloseable {
 		boolean stale;
 		/** Whether the window may still show the floor the hero just left, so that a click in it means nothing. */
 		boolean away;
+		/** A window covers the dungeon there. */
+		boolean paused;
 		private final Allowance orders, lines;
 
 		Player(Session session, Seat seat, long now) {
@@ -432,7 +435,7 @@ public final class GameServer implements AutoCloseable {
 						act(p);
 					}));
 				}
-				room.step();
+				if (!paused()) room.step();
 				report(slot);
 			} catch (RuntimeException e) {
 				// A rule broke on this floor. Its players hear about it; other floors play on.
@@ -702,9 +705,14 @@ public final class GameServer implements AutoCloseable {
 		won = true;
 		overAt = time + WON_MS;
 		forgetSave();
+		Dungeon.updateLevelExplored(); // the other floors were counted when somebody left them
+		Statistics.gameWon = true;
+		Bundle stats = new Bundle();
+		Statistics.storeInBundle(stats);
+		byte[] bytes = Saves.bytes(stats);
 		for (Player p : players.values()) {
 			questions.close(p.hero);
-			send(p.session, new Messages.Ended(by.seat.name, surface, WON_MS));
+			send(p.session, new Messages.Ended(by.seat.name, surface, WON_MS, bytes));
 		}
 	}
 
@@ -1135,6 +1143,10 @@ public final class GameServer implements AutoCloseable {
 		Lobby.Slot slot = lobby.slotOf(p.session);
 		Room room = slot.room();
 		for (Message m : in) {
+			if (m instanceof Messages.Order o && (o.what() == Messages.Order.PAUSE || o.what() == Messages.Order.GO_ON)) {
+				p.paused = o.what() == Messages.Order.PAUSE; // never one too many, or time would stay as it is
+				continue;
+			}
 			if (!p.orders.take(now)) continue;
 			if (m instanceof Messages.Ping x) send(p.session, new Messages.Pong(now, x.clientTime()));
 			else if (m instanceof Messages.Chat x) chat(p.session, p.seat.owner, p.lines, x.text());
@@ -1154,6 +1166,9 @@ public final class GameServer implements AutoCloseable {
 			send(p.session, new Messages.Event(new Messages.Text(GLog.WARNING + "That went wrong on the host's side.")));
 		}
 	}
+
+	/** Whoever has the dungeon to themselves may stop time by opening a window, as in solo play. */
+	private boolean paused() { return players.size() == 1 && players.values().iterator().next().paused; }
 
 	/** Orders lost to a broken rule so far. */
 	public int failures() { return failures; }

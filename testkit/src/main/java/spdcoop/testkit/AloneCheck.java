@@ -96,7 +96,20 @@ final class AloneCheck {
 		String later = state();
 		open();
 		ann = join("ann", "WARRIOR");
+		Room on = room(ann);
+		ann.send(new Messages.Order(Messages.Order.PAUSE, ""));
+		until(10, () -> false);
+		float stood = on.clock();
+		until(80, () -> false);
+		boolean still = on.clock() == stood;
+		ann.send(new Messages.Order(Messages.Order.GO_ON, ""));
+		until(80, () -> false);
+		boolean ran = on.clock() > stood + 1;
+		ann.send(new Messages.Order(Messages.Order.PAUSE, ""));
 		bob = join("bob", "ROGUE");
+		float with = on.clock();
+		until(80, () -> false);
+		check.check("a window stops time only for a player who is there alone", still && ran && on.clock() > with + 1, "still " + still + ", ran " + ran + ", with a friend " + (on.clock() - with));
 		check.check("a friend who comes back has the hero they had", state(room(ann), hero(ann)).equals(later) && hero(bob).heroClass == HeroClass.MAGE && hero(bob).STR == 17,
 				"was " + later + "\nis  " + state(room(ann), hero(ann)) + "; " + hero(bob).heroClass + " with " + hero(bob).STR);
 

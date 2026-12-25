@@ -7,7 +7,7 @@ import java.util.function.Function;
 
 /** What the player's own buttons are called, for texts that tell them what to press. */
 public final class Buttons {
-	public enum What { MOVE, CURSOR, SELECT, BACK, ATTACK, HEAL, RANGED, MODE, ABILITY, INVENTORY, QUICK_MENU, QUICKSLOT, PAUSE, JOURNAL, WAIT }
+	public enum What { MOVE, CURSOR, SELECT, BACK, ATTACK, HEAL, RANGED, MODE, ABILITY, INVENTORY, QUICK_MENU, QUICKSLOT, PAUSE, JOURNAL, WAIT, CHAT }
 
 	private static final String HOLD = "hold ";
 

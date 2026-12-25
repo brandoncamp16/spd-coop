@@ -53,6 +53,7 @@ import spdcoop.api.Difficulty;
 import spdcoop.api.GameRules;
 import spdcoop.api.HeroControl;
 import spdcoop.api.HeroControls;
+import spdcoop.api.Talk;
 import spdcoop.api.Thrown;
 import spdcoop.base.tutorial.Practice;
 import spdcoop.dropamount.DropAmount;
@@ -96,6 +97,10 @@ public final class NetGame {
 	/** Seconds a fallen player looks at their own hero before they are shown a friend. */
 	private static final float OFFER_AFTER = 1.5f;
 	private static NetGame current;
+	static {
+		Talk.company = NetGame::company;
+		Talk.open = () -> GameScene.show(new WndChat());
+	}
 	/** Why the last game ended, for the title screen to show once. */
 	private static String notice;
 
@@ -107,6 +112,7 @@ public final class NetGame {
 	private final List<String> greetings;
 	private AttackMode sentMode;
 	private boolean sentHeld;
+	private boolean sentPause;
 	private boolean ended;
 	private int failures;
 	private final StepHold steps = new StepHold();
@@ -546,6 +552,9 @@ public final class NetGame {
 		}
 		if (mode != sentMode) send(new Messages.Mode(sentMode = mode));
 		if (Combat.held != sentHeld) send(new Messages.Attack(sentHeld = Combat.held));
+		// The host only heeds it while nobody else is there.
+		boolean pause = Settings.pauseInMenus() && all.size() <= 1 && GameScene.showingWindow();
+		if (pause != sentPause) order((sentPause = pause) ? Messages.Order.PAUSE : Messages.Order.GO_ON, "");
 	}
 
 	/** Nobody's turn runs out in this window, which is what ends the walking animation elsewhere. */
@@ -726,6 +735,7 @@ public final class NetGame {
 			close();
 			Music.INSTANCE.play(Assets.Music.THEME_FINALE, true); // until the next dungeon brings its own
 			GameScene.show(new WndEnded(x, members));
+			if (!Practice.on()) WonRun.record(x);
 		} else if (m instanceof Messages.Party p) {
 			tellParty(p.members());
 			all = p.members();

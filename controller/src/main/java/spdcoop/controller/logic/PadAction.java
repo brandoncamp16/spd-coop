@@ -38,6 +38,7 @@ public enum PadAction {
 	MODE("Auto / manual, wait", "Ability, wait", Page.MORE, "b8", "b11"),
 	ABILITY("Class ability", Page.MORE, "", ""),
 	JOURNAL("Journal", Page.MORE, "", ""),
+	CHAT("Chat", Page.MORE, "", ""),
 	ZOOM_IN("Zoom in", Page.MORE, "", ""),
 	ZOOM_OUT("Zoom out", Page.MORE, "", "");
 

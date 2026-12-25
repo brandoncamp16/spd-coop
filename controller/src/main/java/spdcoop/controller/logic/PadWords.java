@@ -15,8 +15,8 @@ public final class PadWords {
 		Page(String title) { this.title = title; }
 	}
 
-	/** The settings that change what buttons do. */
-	public record Rules(boolean modern, boolean dpadOnly, boolean wheelOnly) {}
+	/** The settings that change what buttons do. {@code chat}: there is a mod to play with others. */
+	public record Rules(boolean modern, boolean dpadOnly, boolean wheelOnly, boolean chat) {}
 
 	/**
 	 * One line of a label.
@@ -62,7 +62,8 @@ public final class PadWords {
 		};
 		return switch (a) {
 			case SELECT -> List.of(dungeon ? "Select, pick up" : "Throw");
-			case BACK -> List.of(dungeon ? "Back" : "Cancel");
+			case BACK -> !dungeon ? List.of("Cancel") : r.modern() && r.chat() ? List.of("Back", "hold: Chat") : List.of("Back");
+			case CHAT -> dungeon && r.chat() ? List.of(a.title(r.modern())) : List.of();
 			case SLOT_LEFT -> r.wheelOnly() ? List.of() : List.of("Previous quickslot");
 			case SLOT_RIGHT -> r.wheelOnly() ? List.of() : List.of("Next quickslot");
 			case INVENTORY -> List.of("Inventory", "hold: Quick menu");

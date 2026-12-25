@@ -5,8 +5,10 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndVictoryCongrats;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.Gizmo;
 import com.watabou.utils.GameMath;
 import com.watabou.utils.GameSettings;
 import java.util.ArrayList;
@@ -59,6 +61,8 @@ abstract class TitleSceneMixin extends PixelScene {
 		spdcoop$stack();
 		String notice = NetGame.takeNotice();
 		if (notice != null) addToFront(new WndMessage(notice));
+		// The game's congratulations after a first win were there before the button, and belong over it.
+		for (Gizmo g : new ArrayList<>(members)) if (g instanceof WndVictoryCongrats) bringToFront(g);
 	}
 
 	/** Under the game's version: our version, any mod with an update out, and how many mods are installed. */

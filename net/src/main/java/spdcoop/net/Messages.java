@@ -112,6 +112,8 @@ public final class Messages {
 		public static final int READY = 8, NOT_READY = 9;
 		/** From the lobby, by an operator: the player called {@code name} has to go. They may join again. */
 		public static final int KICK = 10;
+		/** A window covers the dungeon, or no longer. Time stands still meanwhile, but only for a player who has the dungeon to themselves. */
+		public static final int PAUSE = 11, GO_ON = 12;
 	}
 
 	/** Put an item in a quickslot; item 0 empties the slot. */
@@ -242,8 +244,9 @@ public final class Messages {
 	/**
 	 * The run is won, for everyone: {@code name} took the Amulet's ending, or carried it to the surface.
 	 * The dungeon stands still, and the next run starts after {@code nextMs}.
+	 * {@code stats} are the statistics of the run as the game saves them, for each player's own rankings.
 	 */
-	public record Ended(String name, boolean surface, long nextMs) implements Message {
+	public record Ended(String name, boolean surface, long nextMs, byte[] stats) implements Message {
 		public static final int TYPE = 0x8F;
 	}
 

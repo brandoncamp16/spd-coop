@@ -204,7 +204,7 @@ final class CoopLessons {
 		@Override public boolean done(Room room) { return watched && !NetGame.watching(); }
 	}
 
-	/** With a controller in hand there may be no keyboard to answer with. */
+	/** With a controller nobody has to answer: writing with it takes a while. */
 	private static final class Chat extends Scene {
 		private static final float READING = 9;
 		private float seconds;
@@ -214,7 +214,9 @@ final class CoopLessons {
 		@Override
 		public String text() {
 			if (step() > 1) return "What everyone writes shows at the bottom, and the chat keeps it to read later.";
-			return "Tobin wrote something, at the bottom of the screen. " + (Buttons.onPad() ? "To answer you need a keyboard: _" : "Answer him: press _") + Buttons.key(ChatKey.ACTION) + "_, write something and press _Enter_.";
+			return "Tobin wrote something, at the bottom of the screen. " + (!Buttons.onPad() ? "Answer him: press _" + Buttons.key(ChatKey.ACTION) + "_, write something and press _Enter_."
+					: Buttons.pad.apply(Buttons.What.CHAT).isEmpty() ? "To answer, choose the scroll below the portraits with the cursor stick."
+					: "To answer, " + Buttons.press(Buttons.What.CHAT, "") + " and write something.");
 		}
 
 		@Override

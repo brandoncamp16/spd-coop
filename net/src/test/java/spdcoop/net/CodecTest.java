@@ -38,7 +38,7 @@ public final class CodecTest {
         add("rule 8", new byte[] {(byte) 0x84, 0x01, 0x05, 0x05, 0x00});
         add("rule 3", new byte[] {0x0A, 0x00});
         add("rule 7", new byte[] {0x0B, 0x00, 0x00});
-        add("rule 7", new byte[] {0x0B, 0x0B, 0x00});
+        add("rule 7", new byte[] {0x0B, 0x0D, 0x00});
         add("rule 7", new byte[] {(byte) 0x86, 0x02, 0x04, 0x00, 0x00, 0x00, 0x00});
         add("rule 3", new byte[] {(byte) 0x86, 0x02, 0x01, 0x00, 0x00, 0x64, 0x00});
         add("rule 8", new byte[] {(byte) 0x84, 0x01, 0x05, 0x01, 0x01, 0x02});
@@ -92,6 +92,8 @@ public final class CodecTest {
         f.add(new Messages.Order(Messages.Order.READY, ""));
         f.add(new Messages.Order(Messages.Order.NOT_READY, ""));
         f.add(new Messages.Order(Messages.Order.KICK, "Bo"));
+        f.add(new Messages.Order(Messages.Order.PAUSE, ""));
+        f.add(new Messages.Order(Messages.Order.GO_ON, ""));
         f.add(new Messages.Slot(5, 0));
         f.add(new Messages.Bag(new byte[] {1, 2}));
         f.add(new Messages.Self(new byte[0]));
@@ -134,8 +136,8 @@ public final class CodecTest {
         f.add(twoMembers());
         f.add(new Messages.Respawn(0L));
         f.add(new Messages.Respawn(15000L));
-        f.add(new Messages.Ended("Ada", true, 30000L));
-        f.add(new Messages.Ended("Ada", false, 0L));
+        f.add(new Messages.Ended("Ada", true, 30000L, new byte[] {1, 2, 3}));
+        f.add(new Messages.Ended("Ada", false, 0L, new byte[0]));
         f.add(new Messages.Look(true));
         f.add(new Messages.Look(false));
         f.add(new Messages.Games(List.of()));
@@ -432,7 +434,13 @@ public final class CodecTest {
             }
         } else if (expected instanceof Messages.Respawn m) {
             assertEquals(m.timerMs(), ((Messages.Respawn) actual).timerMs());
-        } else if (expected instanceof Messages.Ended || expected instanceof Messages.Look || expected instanceof Messages.Games) {
+        } else if (expected instanceof Messages.Ended m) {
+            Messages.Ended a = (Messages.Ended) actual;
+            assertEquals(m.name(), a.name());
+            assertEquals(m.surface(), a.surface());
+            assertEquals(m.nextMs(), a.nextMs());
+            assertTrue(Arrays.equals(m.stats(), a.stats()), "statistics differ");
+        } else if (expected instanceof Messages.Look || expected instanceof Messages.Games) {
             assertEquals(expected, actual);
         } else if (expected instanceof Messages.Pong m) {
             Messages.Pong a = (Messages.Pong) actual;

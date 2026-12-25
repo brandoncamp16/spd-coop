@@ -16,7 +16,7 @@ import spdcoop.controller.logic.PadWords.Page;
 import spdcoop.controller.logic.PadWords.Rules;
 
 class PadSheetTest {
-	private static final Rules CLASSIC = new Rules(false, false, false), MODERN = new Rules(true, false, false);
+	private static final Rules CLASSIC = new Rules(false, false, false, false), MODERN = new Rules(true, false, false, false);
 	private static final float[] STILL = new float[4];
 
 	private static List<String> words(Page page, String key, PadMap map, boolean known, Rules rules) {

@@ -125,13 +125,13 @@ public final class Saves {
 		return heap;
 	}
 
-	static byte[] bytes(Bundle b) {
+	public static byte[] bytes(Bundle b) {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		if (!Bundle.write(b, out)) throw new IllegalStateException("the game could not write a save");
 		return out.toByteArray();
 	}
 
-	static Bundle read(byte[] data) throws IOException {
+	public static Bundle read(byte[] data) throws IOException {
 		return Bundle.read(new ByteArrayInputStream(data));
 	}
 }

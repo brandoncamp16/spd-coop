@@ -78,7 +78,8 @@ server does it only if that hero carries the item and the item offers the action
 class ability whose action button is of class `name`, `5` this window now shows the floor of the last
 `Snapshot`, `6` go down into the dungeon, `7` go away from the keyboard or come back,
 `8` ready for the game to start, `9` not ready after all, `10` send the player called `name` away (in the lobby, and only
-from somebody whose `op` is set).
+from somebody whose `op` is set), `11` a window covers the dungeon there and `12` no longer: the server stands still
+in between as long as that player is the only one.
 Order 7 is refused with a line of text while an enemy is in the hero's sight or after them; walking,
 acting, attacking, using an item or any other order but a talent ends it too. `Member.afk` tells everyone. Any other value is invalid.
 
@@ -100,7 +101,7 @@ acting, attacking, using an item or any other order but a talent ends it too. `M
 | `0x8C` | `Bag` | bytes save |
 | `0x8D` | `Self` | bytes save |
 | `0x8E` | `Floor` | bytes save |
-| `0x8F` | `Ended` | string name of who won the run · bool surface (else the Amulet's own ending) · varint nextMs until the next run |
+| `0x8F` | `Ended` | string name of who won the run · bool surface (else the Amulet's own ending) · varint nextMs until the next run · bytes stats, the run's statistics as the game saves them, for the rankings |
 | `0x90` | `Games` | varint count · count × (string name · zigzag port · zigzag players · zigzag most · bool locked) |
 
 **Snapshot**: `floor` and `hero` are gzip-compressed saves in the game's own Bundle

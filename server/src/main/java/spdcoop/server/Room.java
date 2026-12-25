@@ -183,6 +183,8 @@ public final class Room {
 	 */
 	void depart(Hero h, boolean alone) {
 		withHero(h, () -> {
+			// As in the game, how much of a floor was seen counts when somebody leaves it.
+			Dungeon.updateLevelExplored();
 			Mob.clearHeldAllies();
 			if (!alone) {
 				List<Mob> before = new ArrayList<>(level.mobs), stay = new ArrayList<>();

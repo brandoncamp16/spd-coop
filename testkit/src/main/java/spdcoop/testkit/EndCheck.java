@@ -1,6 +1,8 @@
 package spdcoop.testkit;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -141,6 +143,13 @@ final class EndCheck {
 
 		// The other one asks to end it by the Amulet's own action.
 		boolean saved = until(3000, () -> Files.exists(file));
+		String keep = System.getProperty("spdcoop.keep"); // a run one press away from its end, to try a window with
+		if (keep != null) {
+			ha.HP = ha.HT = hb.HP = hb.HT = 2000; // monsters come while it waits
+			long old = file.toFile().lastModified();
+			until(6000, () -> file.toFile().lastModified() != old);
+			Files.copy(file, Path.of(keep), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
 		a.use(a.item(Amulet.class), "END", 0);
 		boolean again = until(200, () -> a.question != null) && press(a, a.question.choices().get(0));
 		boolean told = until(100, () -> a.ended != null && b.ended != null);
@@ -150,6 +159,7 @@ final class EndCheck {
 		boolean gone = !Files.exists(file);
 		check.check("one hero ending the game ends it for everyone", saved && again && told && !b.ended.surface() && b.ended.name().equals("ann") && still && gone,
 				"saved " + saved + ", asked " + again + ", told " + told + ", stands still " + still + ", save gone " + gone);
+		ranked(a, ha);
 		boolean fresh = until(40, 1000, () -> a.floors > 1 && b.floors > floors) && until(400, () -> a.bags > 0 && server.lobby().rooms().size() == 1);
 		Room next = server.lobby().rooms().get(0);
 		check.check("then the next run begins", fresh && next != room && next.depth() == 1 && !Statistics.amuletObtained && next.heroes().size() == 2 && !next.heroes().contains(ha)
@@ -172,6 +182,24 @@ final class EndCheck {
 		click(next, a, door[0]);
 		boolean out = until(400, () -> a.ended != null && b.ended != null);
 		check.check("carrying the Amulet to the surface wins, and nothing else leaves", refused && out && b.ended.surface() && server.failures() == 0, "refused " + refused + ", won " + out);
+	}
+
+	/** What a window does with the news. Its own files are those of this process. */
+	private void ranked(NetCheck.Client c, Hero h) throws Exception {
+		Hero before = Dungeon.hero;
+		Rankings.INSTANCE.load();
+		int won = Rankings.INSTANCE.wonNumber, total = Rankings.INSTANCE.totalNumber;
+		Dungeon.hero = c.own;
+		int buffs = c.own.buffs().size(), things = c.own.belongings.backpack.items.size();
+		spdcoop.client.WonRun.record(c.ended);
+		boolean same = Dungeon.hero == c.own && c.own.buffs().size() == buffs && c.own.belongings.backpack.items.size() == things;
+		Dungeon.hero = before;
+		Rankings.INSTANCE.records = null;
+		Rankings.INSTANCE.load();
+		Rankings.Record r = Rankings.INSTANCE.records.get(Rankings.INSTANCE.lastRecord);
+		boolean badge = Badges.isUnlocked(Badges.Badge.VICTORY_WARRIOR);
+		check.check("the run that was won is in each player's own rankings, and the hero on the screen stays as it was", Rankings.INSTANCE.wonNumber == won + 1 && Rankings.INSTANCE.totalNumber == total + 1
+				&& r.win && r.heroClass == h.heroClass && r.herolevel == h.lvl && r.score > 0 && badge && same, "won " + Rankings.INSTANCE.wonNumber + ", score " + r.score + ", class badge " + badge + ", hero kept " + same);
 	}
 
 	private void brew(Room room, Hero ha, Hero hb, NetCheck.Client a, NetCheck.Client b) throws Exception {

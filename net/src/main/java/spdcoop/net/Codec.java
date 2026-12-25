@@ -182,6 +182,7 @@ public final class Codec {
             w.string(x.name());
             w.bool(x.surface());
             w.varint(x.nextMs());
+            w.bytes(x.stats());
         } else if (m instanceof Messages.Pong x) {
             w.u8(Messages.Pong.TYPE);
             w.varint(x.serverTime());
@@ -243,7 +244,7 @@ public final class Codec {
             case 0x8C -> new Messages.Bag(r.bytes());
             case 0x8D -> new Messages.Self(r.bytes());
             case 0x8E -> new Messages.Floor(r.bytes());
-            case 0x8F -> new Messages.Ended(r.string(), r.bool(), r.varint());
+            case 0x8F -> new Messages.Ended(r.string(), r.bool(), r.varint(), r.bytes());
             case 0x90 -> r.games();
             default -> throw new ProtocolException("rule 2: unknown type 0x" + Integer.toHexString(type));
         };
@@ -321,7 +322,7 @@ public final class Codec {
     }
 
     private static int order(int v) {
-        if (v < Messages.Order.SEARCH || v > Messages.Order.KICK) {
+        if (v < Messages.Order.SEARCH || v > Messages.Order.GO_ON) {
             throw new ProtocolException("rule 7: bad order");
         }
         return v;
