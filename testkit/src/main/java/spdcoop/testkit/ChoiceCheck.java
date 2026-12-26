@@ -8,8 +8,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
@@ -21,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Embers;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBlacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndResurrect;
@@ -171,6 +177,7 @@ final class ChoiceCheck {
 		windows(room, ha, a);
 		quests(room, ha, a);
 		flames(room, ha, hb, a, b);
+		bosses(room, ha, hb);
 		unsaved(room, ha, a);
 		everyItem(room, ha, a);
 	}
@@ -434,6 +441,46 @@ final class ChoiceCheck {
 		boolean[] here = {false};
 		room.withGlobals(() -> here[0] = room.level().mobs.contains(npc));
 		return here[0];
+	}
+
+	private static int lying(Room room, Class<? extends Item> kind) {
+		int[] n = {0};
+		room.withGlobals(() -> { for (Heap heap : room.level().heaps.values()) for (Item i : heap.items) if (i.getClass() == kind) n[0] += i.quantity(); });
+		return n[0];
+	}
+
+	private static int left(Room room, Hero by, Mob boss, int cell, Class<? extends Item> kind) {
+		int before = lying(room, kind);
+		room.withHero(by, () -> {
+			boss.pos = cell;
+			com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add(boss);
+			boss.die(null);
+		});
+		return lying(room, kind) - before;
+	}
+
+	/** Two heroes, so twice of everything a boss leaves. */
+	private void bosses(Room room, Hero ha, Hero hb) {
+		calm(room);
+		int cell = free(room, ha, 1)[0];
+		int blobs = left(room, ha, new Goo(), cell, GooBlob.class), shards = left(room, ha, new DM300(), cell, MetalShard.class);
+		check.check("the Goo and the DM-300 leave twice as much for two heroes", blobs >= 4 && blobs <= 8 && blobs % 2 == 0 && shards >= 4 && shards <= 8 && shards % 2 == 0,
+				blobs + " blobs, " + shards + " shards");
+		int crowns = left(room, ha, new DwarfKing(), cell, KingsCrown.class);
+		HeroSubClass a = ha.subClass, b = hb.subClass;
+		ha.subClass = hb.subClass = HeroSubClass.NONE;
+		int masks = left(room, ha, new Tengu(), cell, TengusMask.class);
+		ha.subClass = HeroSubClass.BERSERKER;
+		int one = left(room, ha, new Tengu(), cell, TengusMask.class);
+		hb.subClass = HeroSubClass.WARLOCK;
+		int none = left(room, ha, new Tengu(), cell, TengusMask.class);
+		ha.subClass = a;
+		hb.subClass = b;
+		check.check("the Tengu and the Dwarf King leave a mask and a crown for each of two heroes", crowns == 2 && masks == 2 && one == 2 && none == 0,
+				crowns + " crowns, " + masks + " masks, " + one + " if one has a subclass, " + none + " if both have");
+		room.withGlobals(() -> {
+			for (Heap heap : room.level().heaps.valueList()) if (heap.pos == cell || room.level().adjacent(heap.pos, cell)) heap.destroy();
+		});
 	}
 
 	/** The wandmaker's reward in multiplayer: one ember for every hero of the run, one wand for

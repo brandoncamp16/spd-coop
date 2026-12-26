@@ -777,11 +777,20 @@ Not checked: two computers, the firewall prompt.
 - 2026-12-25: pipe organ, flute and Bowser's castle are gone, 28 overlays are left. The others are as loud as the loud ones now (4.6 dB more,
   same note 3.5 dB), but for weird percussion, which is as it was.
 
+## Boss rewards for every player. Built 2026-12-25
+
+- In a hosted run a boss leaves its rewards once for each hero of the run, fallen and AFK ones too: the Goo's blobs and the DM-300's shards
+  (`MoreBossLootMixin`: the game rolls once, then times the party), the Tengu's masks (`MoreMasksMixin`, while anybody has no subclass) and the
+  Dwarf King's crowns (`MoreCrownsMixin`). The key to the stairs stays one. Solo play is untouched.
+- Branch `brandon` has mixins of the same two names behind its rule `masks = each`, off at first. Same names on purpose: merging
+  asks which to keep, instead of adding both up.
+- Checks: `ChoiceCheck` +2, played in a hosted game with two heroes. Not played in a real window yet.
+
 ## What is left
 
 - Phase 5: playable monsters, and five people playing a run to its end. Everything else in the phase is built.
 - Co-op rules, one at a time: shared experience and the party's share of drops and of new floors are done; next are
-  faster respawns in co-op, and server settings for quest rewards, boss masks and crowns, and boss scaling.
+  faster respawns in co-op, and server settings for quest rewards and boss scaling.
 - Known gaps: going up stairs can need a second click; the Ghost's and the Imp's rewards are one for the party;
   whether the Wandmaker's reward was taken is forgotten when the host ends; the original's public dungeon, where
   things come back, is not built. What has not been tried by hand is listed in `STATUS.md`.

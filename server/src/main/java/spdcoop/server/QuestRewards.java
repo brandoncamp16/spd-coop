@@ -2,6 +2,7 @@ package spdcoop.server;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -33,6 +34,12 @@ public class QuestRewards {
 			n += slot.heroes().size();
 		}
 		return n;
+	}
+
+	/** Whether anybody in the run has no subclass yet. */
+	public boolean maskNeeded() {
+		for (Lobby.Slot slot : lobby.slots()) for (Hero h : slot.heroes()) if (h.subClass == HeroSubClass.NONE) return true;
+		return false;
 	}
 
 	/** Hands the chosen wand to the hero who asked, takes their offering, and sees the wandmaker
