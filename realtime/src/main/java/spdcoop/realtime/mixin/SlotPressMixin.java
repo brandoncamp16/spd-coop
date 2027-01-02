@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import spdcoop.api.KitSlot;
+import spdcoop.realtime.Gear;
 import spdcoop.realtime.Lock;
 import spdcoop.realtime.Trade;
 
@@ -17,7 +18,7 @@ import spdcoop.realtime.Trade;
 @Mixin(targets = "com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton$1")
 abstract class SlotPressMixin extends ItemSlot {
 	@Inject(method = "onClick", at = @At("HEAD"), cancellable = true)
-	private void spdcoop$give(CallbackInfo ci) { if (Lock.begun(item) && Lock.give()) ci.cancel(); }
+	private void spdcoop$give(CallbackInfo ci) { if (Lock.begun(item) && Lock.give() || Gear.pressed(item)) ci.cancel(); }
 
 	/** Holding down the slot of a champion's second weapon makes that her first one. */
 	@Inject(method = "onLongClick", at = @At("HEAD"), cancellable = true)

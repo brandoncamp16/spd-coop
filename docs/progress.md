@@ -1347,9 +1347,10 @@ Every ability and talent below was run four ways: friend far away, friend beside
 - In a gas (toxic, corrosive, paralytic, confusion, stench, and the clouds of an Infernal and a Blizzard Brew) a step takes a
   turn, as in a fight. Before, a hero was five tiles further before it hit once. That goes for who is
   immune as well, or their immunity would take them much further than in the original (`Hazards`).
-- The same goes for electricity, freezing clouds and fire on the floor, for whoever burns, is covered in ooze or levitates, and for rooms
+- The same goes for electricity, freezing clouds and fire on the floor, for whoever burns, or is covered in ooze, and for rooms
   of the Imp's vault with scanning sentries, lasers or flame traps, from the first step inside.
-- Invisibility, haste and mind vision stay quick.
+- Invisibility, haste, mind vision and levitation stay quick. What goes by turns instead are the two rooms with chests beyond a pit, which a
+  potion of levitation is meant for: the secret one with four chests, and a traps room that has a pit instead of traps.
 - Check: `TurnCheck.gas`.
 
 ## Time jumped with a Corrupting weapon (2027-01-02)
@@ -1377,6 +1378,15 @@ Every ability and talent below was run four ways: friend far away, friend beside
   rules of the teleports (`Held`). It ends with the last step, after 5 seconds, or when she does anything else (`LethalHaste`).
 - With no enemy in sight nothing is different, and no step is used up.
 - Checks: `TurnCheck.lethalHaste`. Not tried in a window, nor with friends.
+
+## Weapons, armor and rings in quickslots (2027-01-02)
+
+- Every hero can put them there, and a press puts on what is not worn (`Gear`). What it takes the place of goes to the slot that was pressed.
+  If that had a slot of its own, what is worn now is found there. The same when it is put on from the inventory.
+- A duelist's slot for the ability of her weapon stands for whatever she holds, so it stays where it is. A champion is asked which hand.
+- A mage's staff that is not in hand is put on by its slot as well, and so is the armor of a class.
+- In a network game the host does all of this, and the window gets the slots with the bag.
+- Check: `TurnCheck.gear`.
 
 ## What is left
 

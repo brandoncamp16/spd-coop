@@ -6,6 +6,9 @@
   "mixins": [
     "WordsMixin",
     "SentryMixin",
+    "GearActionMixin",
+    "GearSwapMixin",
+    "GearAskedMixin",
     "GreaterHasteMixin",
     "MultiplicityMixin",
     "CorruptedMixin",
