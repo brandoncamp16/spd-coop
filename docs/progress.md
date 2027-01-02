@@ -1347,9 +1347,10 @@ Every ability and talent below was run four ways: friend far away, friend beside
 - In a gas (toxic, corrosive, paralytic, confusion, stench, and the clouds of an Infernal and a Blizzard Brew) a step takes a
   turn, as in a fight. Before, a hero was five tiles further before it hit once. That goes for who is
   immune as well, or their immunity would take them much further than in the original (`Hazards`).
-- The same goes for electricity, freezing clouds and fire on the floor, for whoever burns, is covered in ooze or levitates, and for rooms
+- The same goes for electricity, freezing clouds and fire on the floor, for whoever burns, or is covered in ooze, and for rooms
   of the Imp's vault with scanning sentries, lasers or flame traps, from the first step inside.
-- Invisibility, haste and mind vision stay quick.
+- Invisibility, haste, mind vision and levitation stay quick. What goes by turns instead are the two rooms with chests beyond a pit, which a
+  potion of levitation is meant for: the secret one with four chests, and a traps room that has a pit instead of traps.
 - Check: `TurnCheck.gas`.
 
 ## Time jumped with a Corrupting weapon (2027-01-02)

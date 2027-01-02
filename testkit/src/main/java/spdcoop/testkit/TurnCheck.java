@@ -415,14 +415,40 @@ final class TurnCheck {
 		r.check("every gas starts the pace of a fight, also for who is immune to it, and so do fire, frost and electricity", bad.length() == 0, bad.toString());
 
 		bad.setLength(0);
-		for (Class<? extends Buff> c : List.of(Burning.class, Ooze.class, Levitation.class)) {
+		for (Class<? extends Buff> c : List.of(Burning.class, Ooze.class)) {
 			open();
 			Buff b = Buff.affect(hero, c);
 			boolean with = Pace.fighting(hero);
 			b.detach();
 			if (!with || Pace.fighting(hero)) bad.append(' ').append(c.getSimpleName()).append(with);
 		}
-		r.check("so do burning, ooze and levitation, until they end", bad.length() == 0, bad.toString());
+		open();
+		Buff.affect(hero, Levitation.class);
+		if (Pace.fighting(hero)) bad.append(" levitation");
+		hero.buff(Levitation.class).detach();
+		r.check("so do burning and ooze, until they end, and levitation does not", bad.length() == 0, bad.toString());
+
+		bad.setLength(0);
+		for (int k = 0; k < 3; k++) {
+			int row = open(), w = level.width();
+			Room pit = k == 0 ? new com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretChestChasmRoom() : new com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.TrapsRoom();
+			pit.set(row % w, row / w - 1, row % w + 5, row / w + 1); // the first cell is its wall
+			try {
+				java.lang.reflect.Field rooms = RegularLevel.class.getDeclaredField("rooms");
+				rooms.setAccessible(true);
+				ArrayList<Room> all = new ArrayList<>(List.of(pit));
+				all.addAll(((RegularLevel) level).rooms());
+				rooms.set(level, all);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+			if (k < 2) level.map[row + 3] = Terrain.CHASM;
+			boolean outside = Pace.fighting(hero);
+			hero.pos = row + 1;
+			if (outside || Pace.fighting(hero) != k < 2) bad.append(' ').append(k).append(outside);
+			hero.pos = row;
+		}
+		r.check("the two rooms with chests beyond a pit go by turns, and one with traps instead does not", bad.length() == 0, bad.toString());
 
 		bad.setLength(0);
 		for (Mob m : new Mob[] {new VaultSentry(), new VaultLaser(), null}) {
